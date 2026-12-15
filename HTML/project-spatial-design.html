@@ -16,7 +16,12 @@
     // scale to fit: the page is drawn at the side panel's width (813px); --fit zooms it to the window width
     // the design is 813px wide and 735.3px tall below the info bar; one scale fits both, so the layout never changes
     // the page is drawn at 813px wide and 735.3px tall below the info bar; one scale fits both, so the layout never changes
-    var fitPage = function () { document.documentElement.style.setProperty('--fit', Math.min(window.innerWidth / 813, window.innerHeight / 735.3).toFixed(4)); };
+    var fitPage = function () {
+      var fit = Math.min(window.innerWidth / 813, window.innerHeight / 735.3);
+      document.documentElement.style.setProperty('--fit', fit.toFixed(4));
+      // the case page runs to the bottom of the window; a wider window gives the carousel the extra height, so the footer stays level with the email line
+      document.documentElement.style.setProperty('--frame-css', (window.innerHeight / fit).toFixed(2) + 'px');
+    };
     fitPage(); window.addEventListener('resize', fitPage);
   }
 </script>
@@ -298,7 +303,9 @@
     .akda-page { --pt: calc(100cqw / 107.6); position: relative; display: flex; flex-direction: column; box-sizing: border-box; padding-top: calc(13.072 * var(--pt)); }
     .akda-foot { margin-top: auto; }
     /* Inside the home page's window the case page is its design size (813 x 788.8px, starting 53.5px above the window), scaled as one piece by --fit */
-    html.embedded .akda-page { height: 788.8px; }
+    html.embedded .akda-page { height: calc(var(--frame-css, 735.3px) + 53.5px); }
+    /* the footer sits 32px above the bottom of the window, level with the email line in the home page's left panel */
+    html.embedded .akda-foot { margin-bottom: calc(32px / var(--fit, 1)); }
     /* the case page never scrolls: it is exactly the height of the window, and its carousel scrolls sideways only */
     html, body { overflow: hidden; }
     .akda-title { width: 72.9%; font-size: calc(3.457 * var(--pt)); font-weight: 600; line-height: calc(4.1052 * var(--pt)); letter-spacing: -0.01em; color: var(--ink); }
