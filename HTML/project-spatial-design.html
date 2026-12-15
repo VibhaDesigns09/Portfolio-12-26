@@ -10,19 +10,27 @@
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@200;300;400;450;600&amp;display=swap" rel="stylesheet"/>
 <script>
   // The Project Spatial Design case study is a branch of the home page: opened on its own, it goes to the home page with the case open
-  if (!new URLSearchParams(location.search).get('embed')) location.replace('index.html?case=spatial');
+  if (!new URLSearchParams(location.search).get('embed')) location.replace('/HTML/index.html?case=spatial');
   else {
     document.documentElement.className += ' embedded';
     // scale to fit: the page is drawn at the side panel's width (813px); --fit zooms it to the window width
     // the design is 813px wide and 735.3px tall below the info bar; one scale fits both, so the layout never changes
     // the page is drawn at 813px wide and 735.3px tall below the info bar; one scale fits both, so the layout never changes
+
+    // scaled with a transform, not CSS zoom: the layout stays 813px wide, and the scrollable height follows the scaled page at every window size
     var fitPage = function () {
-      var fit = Math.min(window.innerWidth / 813, window.innerHeight / 735.3);
+      // width sets the scale, as on EEZ, so the margins match; only a very short window scales down further, so the footer stays on screen
+      var fit = Math.min(window.innerWidth / 813, window.innerHeight / 300);
       document.documentElement.style.setProperty('--fit', fit.toFixed(4));
-      // the case page runs to the bottom of the window; a wider window gives the carousel the extra height, so the footer stays level with the email line
+      // the case page runs to the bottom of the window: a wider window gives the carousel the extra height, so the footer stays level with the email line
       document.documentElement.style.setProperty('--frame-css', (window.innerHeight / fit).toFixed(2) + 'px');
+      var page = document.querySelector('.page');   // this script runs before the page is parsed, so it is looked up again on DOMContentLoaded
+      if (!page) return;
+      page.style.transformOrigin = '0 0';
+      // the page starts 53.5px above the window (its margin-top), so it moves down by 53.5 * (1 - fit) to land at -53.5 * fit
+      page.style.transform = 'translateY(' + (53.5 * (1 - fit)) + 'px) scale(' + fit + ')';
     };
-    fitPage(); window.addEventListener('resize', fitPage);
+    fitPage(); window.addEventListener('resize', fitPage); document.addEventListener('DOMContentLoaded', fitPage);
   }
 </script>
 <style>
@@ -141,7 +149,7 @@
     html.embedded .topbar { display: none; }
     /* scale to fit: the whole page is drawn at 813px and zoomed to the window width, so gutters, borders, radii and text all scale together */
     /* the hidden top bar leaves space above the first title; pull the page up so the title starts at the top of the window */
-    html.embedded .page { width: 813px; zoom: var(--fit, 1); padding-top: 0; margin-top: -53.5px; margin-left: auto; margin-right: auto; }
+    html.embedded .page { width: 813px; padding-top: 0; margin-top: -53.5px; }
 
     /* top nav: the homepage nav bar */
     /* nav colour locked to the home page (its charcoal, #222428) */
@@ -209,12 +217,35 @@
     .map-dialog[hidden], .map-slide[hidden] { display: none; }
     .map-carousel { display: flex; align-items: center; gap: 24px; }
     .map-slide { margin: 0; }
-    .map-card { position: relative; background: #fff; border-radius: 11px; box-shadow: 0 17px 42px rgba(0, 0, 0, 0.28); padding: 28px; }
-    .map-head { display: flex; align-items: center; justify-content: space-between; height: 42px; margin-bottom: 14px; }
-    .map-title { margin: 0; font: 400 12.6px/1.3 Inter, system-ui, sans-serif; color: #161616; }
-    .map-frame { position: relative; width: fit-content; }
-    .map-frame img { display: block; height: 350px; width: auto; max-width: 70vw; object-fit: contain; border-radius: 8px; outline: 1px solid #c9c9c9; outline-offset: -1px; }
-    .map-close { flex: none; width: 42px; height: 42px; margin: 0 -14px 0 0; padding: 0; border: 0; background: none; color: #161616; cursor: pointer; display: flex; align-items: center; justify-content: center; }
+    /* the photo is as tall as the window allows; its width follows its own shape, and the sheet takes the photo's width, so the margins stay the same */
+    .map-dialog { --photo-h: min(384px, calc(100vh - 216px)); --photo-cap: calc(min(880px, 100vw - 180px) - 349px); }
+    /* one white sheet holds the project panel and the photo, so they read as one dialogue box */
+    .map-sheet { position: relative; display: flex; align-items: stretch; gap: 28px; box-sizing: border-box; width: max-content; max-width: min(880px, calc(100vw - 180px)); height: calc(var(--photo-h) + 56px); background: #fff; border-radius: 11px; box-shadow: 0 17px 42px rgba(0, 0, 0, 0.28); padding: 28px; }
+    .map-card { display: flex; flex-direction: column; flex: 0 1 auto; min-width: 0; min-height: 0; height: 100%; }
+    /* the close button sits in the sheet's top corner, so the photo starts level with the panel */
+    .map-head { position: absolute; top: 0; right: 0; z-index: 1; display: flex; width: 42px; height: 42px; }
+    /* the project panel sits inside the sheet, beside the photo; each set of images has its own panel */
+    .map-info { flex: 0 0 265px; align-self: stretch; min-width: 0; box-sizing: border-box; display: flex; flex-direction: column; color: #161616; font: 400 12.6px/1.3 Inter, system-ui, sans-serif; }
+    .map-info[hidden] { display: none; }
+    /* the panel's details can be edited in place: a dashed line shows where they can be typed */
+    .map-field dd[contenteditable="true"], .map-desc-box[contenteditable="true"] { cursor: text; border-radius: 2px; outline: 1px dashed transparent; outline-offset: 3px; }
+    .map-field dd[contenteditable="true"]:hover, .map-desc-box[contenteditable="true"]:hover { outline-color: rgba(22, 22, 22, 0.35); }
+    .map-field dd[contenteditable="true"]:focus, .map-desc-box[contenteditable="true"]:focus { outline-color: #161616; }
+    .map-desc-box { white-space: pre-wrap; }
+    .map-fields { margin: 0; }
+    .map-field { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; padding: 9px 0; border-bottom: 1px solid #cccccc; }
+    .map-field:first-child { border-top: 1px solid #cccccc; }
+    .map-field dt { font-weight: 600; flex: none; }
+    .map-field dd { margin: 0; text-align: right; min-width: 0; overflow-wrap: anywhere; font-weight: 300; }
+    .map-desc { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; margin-top: 16px; }
+    .map-desc-title { margin: 0 0 8px; font-weight: 600; }
+    .map-desc-box { flex: 1 1 auto; min-height: 0; overflow-y: auto; box-sizing: border-box; padding: 10px; border: 1px solid #cccccc; border-radius: 6px; font-weight: 300; color: #161616; }
+    html[data-theme="dark"] .map-info { color: #f0f0f0; }
+    html[data-theme="dark"] .map-sheet { background: #262626; }
+    html[data-theme="dark"] .map-field, html[data-theme="dark"] .map-desc-box { border-color: #3a3a3a; }
+    .map-frame { position: relative; flex: 1 1 0; min-width: 0; min-height: 0; display: flex; align-items: flex-start; justify-content: center; }
+    .map-frame img { display: block; width: min(calc(var(--photo-h) * var(--r, 1.5)), var(--photo-cap)); height: auto; aspect-ratio: var(--r, 1.5); object-fit: contain; border-radius: 8px; outline: 1px solid #c9c9c9; outline-offset: -1px; }
+    .map-close { flex: none; width: 42px; height: 42px; margin: 0; padding: 0; border: 0; background: none; color: #161616; cursor: pointer; display: flex; align-items: center; justify-content: center; }
     .map-close svg { width: 13px; height: 13px; }
     .map-nav { flex: none; width: 42px; height: 42px; padding: 0; border: 1px solid #fff; border-radius: 50%; background: none; color: #fff; cursor: pointer; display: flex; align-items: center; justify-content: center; }
     .map-nav:hover, .map-nav:focus-visible, .map-close:focus-visible { background: #fff; color: #161616; }
@@ -306,12 +337,21 @@
     html.embedded .akda-page { height: calc(var(--frame-css, 735.3px) + 53.5px); }
     /* the footer sits 32px above the bottom of the window, level with the email line in the home page's left panel */
     html.embedded .akda-foot { margin-bottom: calc(32px / var(--fit, 1)); }
+    /* the photos are 50% taller than the last version, but never taller than the space from the subheading down to the footer's line, so the footer stays put */
+    html.embedded .akda-body { flex: 0 0 auto; height: min(calc(1.125 * (var(--frame-css, 735.3px) - 286.7px - 32px / var(--fit, 1))), calc(var(--frame-css, 735.3px) - 258.8px - 32px / var(--fit, 1))); }
+    html.embedded .akda-carousel { flex: 1 1 0; }
+    html.embedded .akda-img { flex: 1 1 0; min-height: 0; }
+    html.embedded .akda-img img { position: absolute; inset: 0; }
     /* the case page never scrolls: it is exactly the height of the window, and its carousel scrolls sideways only */
     html, body { overflow: hidden; }
-    .akda-title { width: 72.9%; font-size: calc(3.457 * var(--pt)); font-weight: 600; line-height: calc(4.1052 * var(--pt)); letter-spacing: -0.01em; color: var(--ink); }
-    .akda-head { display: flex; align-items: center; justify-content: space-between; gap: calc(3 * var(--pt)); margin-top: calc(1.296 * var(--pt)); }
-    .akda-sub { flex: 1 1 auto; min-width: 0; max-width: 79.5%; font-size: calc(1.9446 * var(--pt)); font-weight: 300; line-height: calc(3.241 * var(--pt)); color: var(--mute); }
-    .akda-carousel { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; margin-top: calc(3 * var(--pt)); margin-right: calc(var(--gutter) * -1); }
+    /* the scaled page is clipped by the body, so the body must be the window's height, not the design height (the page's margin-top takes 53.5px out of its layout) */
+    html.embedded body { height: 100vh; }
+    .akda-title { width: 72.9%; font-size: calc(3.457 * var(--pt)); font-weight: 600; line-height: calc(4.1052 * var(--pt)); color: var(--ink); }
+    .akda-head { display: flex; align-items: center; justify-content: space-between; gap: calc(3 * var(--pt)); margin-top: calc(1.307 * var(--pt)); }
+    .akda-sub { flex: 1 1 auto; min-width: 0; max-width: 79.5%; font-size: calc(1.9446 * var(--pt)); font-weight: 300; line-height: calc(3.241 * var(--pt)); color: var(--ink); }
+    .akda-carousel { flex: 1 1 auto; min-width: 0; min-height: 0; display: flex; flex-direction: column; margin-right: calc(var(--gutter) * -1); }
+    /* the photos sit beside a project panel: photos on the left, the panel's fields on the right */
+    .akda-body { flex: 1 1 auto; min-height: 0; display: flex; align-items: stretch; gap: calc(3 * var(--pt)); margin-top: calc(3 * var(--pt)); }
     .akda-controls { flex: none; display: flex; justify-content: flex-end; gap: calc(1.2 * var(--pt)); }
     .akda-arrow { position: relative; isolation: isolate; width: calc(5 * var(--pt)); height: calc(5 * var(--pt)); padding: 0; border: 0; border-radius: 4px; background: color-mix(in srgb, var(--ink) 8%, transparent); color: var(--ink); cursor: pointer; display: flex; align-items: center; justify-content: center; }
     .akda-arrow::before { content: ""; position: absolute; left: 50%; top: 50%; width: 42px; height: 42px; transform: translate(-50%, -50%); }
@@ -329,7 +369,7 @@
     .akda-btn::before { content: ""; position: absolute; left: 50%; top: 50%; width: max(calc(42px / var(--fit, 1)), 100%); height: calc(42px / var(--fit, 1)); transform: translate(-50%, -50%); }
     .akda-btn:hover, .akda-btn:focus-visible { background: color-mix(in srgb, var(--ink) 12%, transparent); color: var(--ink); }
     html[data-theme="dark"] .akda-rule { background: #3a3a3a; }
-    .akda-drop { position: relative; }
+    .akda-drop { position: relative; display: flex; }   /* flex, so the Publication button sits on the same line as Tender Set Sample */
     .akda-toggle { border: 0; background: none; cursor: pointer; }
     .akda-panel { position: absolute; left: 0; bottom: calc(100% + 8px); z-index: 5; display: flex; flex-direction: column; gap: calc(1.2 * var(--pt)); min-width: calc(40 * var(--pt)); padding: calc(2 * var(--pt)) calc(2.4 * var(--pt)); background: #fff; border: 1px solid var(--line); border-radius: 8px; box-shadow: 0 8px 24px rgba(0, 0, 0, 0.12); }
     .akda-panel[hidden] { display: none; }
@@ -352,24 +392,27 @@
     </div>
   </div>
 
+  <div class="akda-body">
   <div class="akda-carousel">
     <div class="akda-track" id="akda-track">
       <a class="akda-card" href="#" data-series="A" aria-label="Open the gallery, Spatial Design A">
-        <div class="akda-img"><img alt="Spatial Design, A: Residential" src="../Project%20Spatial%20Design/Media/A_Hero.webp"/><span class="akda-chip">Residential</span></div>
+        <div class="akda-img"><img alt="Spatial Design, A: Residential" src="/Project%20Spatial%20Design/Media/A_Hero.webp"/><span class="akda-chip">Residential</span></div>
       </a>
       <a class="akda-card" href="#" data-series="B" aria-label="Open the gallery, Spatial Design B">
-        <div class="akda-img"><img alt="Spatial Design, B: Corporate" src="../Project%20Spatial%20Design/Media/B_Hero.webp"/><span class="akda-chip">Corporate</span></div>
+        <div class="akda-img"><img alt="Spatial Design, B: Corporate" src="/Project%20Spatial%20Design/Media/B_Hero.webp"/><span class="akda-chip">Corporate</span></div>
       </a>
       <a class="akda-card" href="#" data-series="C" aria-label="Open the gallery, Spatial Design C">
-        <div class="akda-img"><img alt="Spatial Design, C: Residential" src="../Project%20Spatial%20Design/Media/C_Hero.jpeg"/><span class="akda-chip">Residential</span></div>
+        <div class="akda-img"><img alt="Spatial Design, C: Residential" src="/Project%20Spatial%20Design/Media/C_Hero.jpeg"/><span class="akda-chip">Residential</span></div>
       </a>
       <a class="akda-card" href="#" data-series="D" aria-label="Open the gallery, Spatial Design D">
-        <div class="akda-img"><img alt="Spatial Design, D: Residential" src="../Project%20Spatial%20Design/Media/D_Hero.jpeg"/><span class="akda-chip">Residential</span></div>
+        <div class="akda-img"><img alt="Spatial Design, D: Residential" src="/Project%20Spatial%20Design/Media/D_Hero.jpeg"/><span class="akda-chip">Residential</span></div>
       </a>
       <a class="akda-card" href="#" data-series="E" aria-label="Open the gallery, Spatial Design E">
-        <div class="akda-img"><img alt="Spatial Design, E: Renovation" src="../Project%20Spatial%20Design/Media/E_Hero.jpg"/><span class="akda-chip">Renovation</span></div>
+        <div class="akda-img"><img alt="Spatial Design, E: Renovation" src="/Project%20Spatial%20Design/Media/E_Hero.jpg"/><span class="akda-chip">Renovation</span></div>
       </a>
     </div>
+  </div>
+
   </div>
 
   <div class="akda-foot">
@@ -409,28 +452,20 @@
     var foot = document.querySelector(".akda-foot");
     var btn = document.querySelector(".akda-btn");
     var EMAIL_FROM_BOTTOM = 41;
-    function zoom() { return page.getBoundingClientRect().width / page.offsetWidth || 1; }
-    function fill() {
-      page.style.minHeight = "0px";
+    // One calculation, not a loop: the page's bottom edge is the window's bottom edge (its height is set from the window
+    // in the same resize step), so the button's middle sits EMAIL_FROM_BOTTOM screen pixels above it.
+    function layout() {
+      var z = parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--fit")) || 1;
       foot.style.marginBottom = "0px";
-      var z = zoom();
-      page.style.minHeight = Math.max(0, (window.innerHeight - page.getBoundingClientRect().top) / z) + "px";
-      // two passes: the first move can change the page's height, so the second one settles it
-      for (var pass = 0; pass < 4; pass++) {
-        var docH = document.documentElement.scrollHeight;
-        var r = btn.getBoundingClientRect();
-        var mid = r.top + window.scrollY + r.height / 2;
-        var shift = (docH - EMAIL_FROM_BOTTOM) - mid;
-        var current = parseFloat(foot.style.marginBottom) || 0;
-        foot.style.marginBottom = (current - shift / z) + "px";
-      }
+      var b = btn.getBoundingClientRect(), f = foot.getBoundingClientRect();
+      var below = (f.bottom - (b.top + b.bottom) / 2) / z;   // design px from the button's middle down to the foot's bottom
+      foot.style.marginBottom = (EMAIL_FROM_BOTTOM / z - below) + "px";
     }
-    fill();
-    window.addEventListener("load", fill);
-    if (document.fonts && document.fonts.ready) document.fonts.ready.then(fill);
-    if ("ResizeObserver" in window) new ResizeObserver(fill).observe(document.documentElement);
-    [100, 400, 1000, 2000].forEach(function (ms) { setTimeout(fill, ms); });
-    window.addEventListener("resize", fill);
+    layout();
+    document.addEventListener("DOMContentLoaded", layout);
+    window.addEventListener("load", layout);
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(layout);
+    window.addEventListener("resize", layout);
   })();
   // Publication: opens its list of links, and closes when you click away or press Escape
   (function () {
@@ -464,126 +499,202 @@
 <div class="map-dialog" id="gallery-dialog" role="dialog" aria-modal="true" aria-label="Gallery" hidden>
   <div class="map-carousel">
     <button type="button" class="map-nav prev" aria-label="Previous image"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M15 6l-6 6 6 6" stroke="currentColor" stroke-width="1.6" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+  <div class="map-sheet">
+  <aside class="map-info" data-series="A" aria-label="Project details, Spatial Design A" hidden>
+    <dl class="map-fields">
+      <div class="map-field"><dt>Project Name</dt><dd>Contemporary Oasis</dd></div>
+      <div class="map-field"><dt>Company</dt><dd>Designer's Circle</dd></div>
+      <div class="map-field"><dt>Role</dt><dd>Interior Designer</dd></div>
+      <div class="map-field"><dt>Area</dt><dd>12,640 sq. ft</dd></div>
+    </dl>
+    <div class="map-desc">
+      <p class="map-desc-title">Project Description</p>
+      <div class="map-desc-box">This project involved constructing and designing a three storey opulent house that focuses on maximizing access to natural light with skylight and floor to ceiling windows allowing sunlight to flood in. All rooms in the interior spaces have a unique character and qualities that reflect their function.
+
+To establish a calming and serene experience, the design approach naturally inclined towards contemporary style. It allowed us to focus on architectural elements, decorative details, attention to bold scales and a concise color palette to create a warm space with easy sophistication.
+
+By playing with various design element and addition of luxurious drama fundamentally helped in achieving a perfectly balanced contemporary style home.</div>
+    </div>
+  </aside>
       <figure class="map-slide" data-series="A" hidden>
         <div class="map-card">
-          <div class="map-head"><p class="map-title">Spatial Design A, Residential: hero</p><button type="button" class="map-close" aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="1.6" fill="none" stroke-linecap="round"/></svg></button></div>
-          <div class="map-frame"><img src="../Project%20Spatial%20Design/Media/A_Hero.webp" alt="Spatial Design A, Residential: hero"></div>
+          <div class="map-head"><button type="button" class="map-close" aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="1.6" fill="none" stroke-linecap="round"/></svg></button></div>
+          <div class="map-frame"><img src="/Project%20Spatial%20Design/Media/A_Hero.webp" alt="Spatial Design A, Residential: hero"></div>
         </div>
       </figure>
       <figure class="map-slide" data-series="A" hidden>
         <div class="map-card">
-          <div class="map-head"><p class="map-title">Spatial Design A, Residential: image 1</p><button type="button" class="map-close" aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="1.6" fill="none" stroke-linecap="round"/></svg></button></div>
-          <div class="map-frame"><img src="../Project%20Spatial%20Design/Media/A1.webp" alt="Spatial Design A, Residential: image 1"></div>
+          <div class="map-head"><button type="button" class="map-close" aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="1.6" fill="none" stroke-linecap="round"/></svg></button></div>
+          <div class="map-frame"><img src="/Project%20Spatial%20Design/Media/A1.webp" alt="Spatial Design A, Residential: image 1"></div>
         </div>
       </figure>
       <figure class="map-slide" data-series="A" hidden>
         <div class="map-card">
-          <div class="map-head"><p class="map-title">Spatial Design A, Residential: image 2</p><button type="button" class="map-close" aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="1.6" fill="none" stroke-linecap="round"/></svg></button></div>
-          <div class="map-frame"><img src="../Project%20Spatial%20Design/Media/A2.webp" alt="Spatial Design A, Residential: image 2"></div>
+          <div class="map-head"><button type="button" class="map-close" aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="1.6" fill="none" stroke-linecap="round"/></svg></button></div>
+          <div class="map-frame"><img src="/Project%20Spatial%20Design/Media/A2.webp" alt="Spatial Design A, Residential: image 2"></div>
         </div>
       </figure>
       <figure class="map-slide" data-series="A" hidden>
         <div class="map-card">
-          <div class="map-head"><p class="map-title">Spatial Design A, Residential: image 3</p><button type="button" class="map-close" aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="1.6" fill="none" stroke-linecap="round"/></svg></button></div>
-          <div class="map-frame"><img src="../Project%20Spatial%20Design/Media/A3.webp" alt="Spatial Design A, Residential: image 3"></div>
+          <div class="map-head"><button type="button" class="map-close" aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="1.6" fill="none" stroke-linecap="round"/></svg></button></div>
+          <div class="map-frame"><img src="/Project%20Spatial%20Design/Media/A3.webp" alt="Spatial Design A, Residential: image 3"></div>
+        </div>
+      </figure>
+  <aside class="map-info" data-series="B" aria-label="Project details, Spatial Design B" hidden>
+    <dl class="map-fields">
+      <div class="map-field"><dt>Project Name</dt><dd>Hi-Tech Corporate House</dd></div>
+      <div class="map-field"><dt>Company</dt><dd>Designer's Circle</dd></div>
+      <div class="map-field"><dt>Role</dt><dd>Interior Designer</dd></div>
+      <div class="map-field"><dt>Area</dt><dd>15000 sqft</dd></div>
+    </dl>
+    <div class="map-desc">
+      <p class="map-desc-title">Project Description</p>
+      <div class="map-desc-box">Perched on the fourth floor of a high-rise, Hi-Tech’s new office exemplifies modern sophistication and thoughtful functionality. A soothing palette of blues and greys, accented by natural wood and lush greenery, creates a calm, inviting environment. Flooded with natural light and enhanced by acoustic materials, the workspace fosters productivity, creativity, and seamless collaboration.</div>
+    </div>
+  </aside>
+      <figure class="map-slide" data-series="B" hidden>
+        <div class="map-card">
+          <div class="map-head"><button type="button" class="map-close" aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="1.6" fill="none" stroke-linecap="round"/></svg></button></div>
+          <div class="map-frame"><img src="/Project%20Spatial%20Design/Media/B_Hero.webp" alt="Spatial Design B, Corporate: hero"></div>
         </div>
       </figure>
       <figure class="map-slide" data-series="B" hidden>
         <div class="map-card">
-          <div class="map-head"><p class="map-title">Spatial Design B, Corporate: hero</p><button type="button" class="map-close" aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="1.6" fill="none" stroke-linecap="round"/></svg></button></div>
-          <div class="map-frame"><img src="../Project%20Spatial%20Design/Media/B_Hero.webp" alt="Spatial Design B, Corporate: hero"></div>
+          <div class="map-head"><button type="button" class="map-close" aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="1.6" fill="none" stroke-linecap="round"/></svg></button></div>
+          <div class="map-frame"><img src="/Project%20Spatial%20Design/Media/B1.webp" alt="Spatial Design B, Corporate: image 1"></div>
         </div>
       </figure>
       <figure class="map-slide" data-series="B" hidden>
         <div class="map-card">
-          <div class="map-head"><p class="map-title">Spatial Design B, Corporate: image 1</p><button type="button" class="map-close" aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="1.6" fill="none" stroke-linecap="round"/></svg></button></div>
-          <div class="map-frame"><img src="../Project%20Spatial%20Design/Media/B1.webp" alt="Spatial Design B, Corporate: image 1"></div>
+          <div class="map-head"><button type="button" class="map-close" aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="1.6" fill="none" stroke-linecap="round"/></svg></button></div>
+          <div class="map-frame"><img src="/Project%20Spatial%20Design/Media/B2.webp" alt="Spatial Design B, Corporate: image 2"></div>
         </div>
       </figure>
-      <figure class="map-slide" data-series="B" hidden>
+  <aside class="map-info" data-series="C" aria-label="Project details, Spatial Design C" hidden>
+    <dl class="map-fields">
+      <div class="map-field"><dt>Project Name</dt><dd>Vernacular Home</dd></div>
+      <div class="map-field"><dt>Company</dt><dd>PR Design Group</dd></div>
+      <div class="map-field"><dt>Role</dt><dd>Project Lead: Design and Management</dd></div>
+      <div class="map-field"><dt>Area</dt><dd>24,000 sq ft</dd></div>
+    </dl>
+    <div class="map-desc">
+      <p class="map-desc-title">Project Description</p>
+      <div class="map-desc-box">A contemporary vernacular home designed for a multi-generational family, where architecture becomes a vessel for light, memory, and connection. At the heart of the home, a double-height landscaped courtyard draws in daylight and natural ventilation, creating a calm central spine around which everyday life unfolds.
+
+Interspersed wooden panelled ceilings bring warmth, texture, and rhythm to the interiors, while internal double-height cutouts establish visual and physical links between floors, allowing spaces to feel connected across levels. Large windows frame the surrounding greenery, inviting light in and offering constant views of the trees beyond.
+
+White marble flooring with bold black veining flows throughout the home, punctuated by colourful tile inlays that add moments of craft and character. Indian contemporary solid wood furniture is layered with heirloom antiques, brass artefacts collected over decades, and paintings by the client’s father, transforming the home into a deeply personal reflection of family heritage.</div>
+    </div>
+  </aside>
+      <figure class="map-slide" data-series="C" hidden>
         <div class="map-card">
-          <div class="map-head"><p class="map-title">Spatial Design B, Corporate: image 2</p><button type="button" class="map-close" aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="1.6" fill="none" stroke-linecap="round"/></svg></button></div>
-          <div class="map-frame"><img src="../Project%20Spatial%20Design/Media/B2.webp" alt="Spatial Design B, Corporate: image 2"></div>
+          <div class="map-head"><button type="button" class="map-close" aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="1.6" fill="none" stroke-linecap="round"/></svg></button></div>
+          <div class="map-frame"><img src="/Project%20Spatial%20Design/Media/C_Hero.jpeg" alt="Spatial Design C, Residential: hero"></div>
         </div>
       </figure>
       <figure class="map-slide" data-series="C" hidden>
         <div class="map-card">
-          <div class="map-head"><p class="map-title">Spatial Design C, Residential: hero</p><button type="button" class="map-close" aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="1.6" fill="none" stroke-linecap="round"/></svg></button></div>
-          <div class="map-frame"><img src="../Project%20Spatial%20Design/Media/C_Hero.jpeg" alt="Spatial Design C, Residential: hero"></div>
+          <div class="map-head"><button type="button" class="map-close" aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="1.6" fill="none" stroke-linecap="round"/></svg></button></div>
+          <div class="map-frame"><img src="/Project%20Spatial%20Design/Media/C1.jpeg" alt="Spatial Design C, Residential: image 1"></div>
         </div>
       </figure>
       <figure class="map-slide" data-series="C" hidden>
         <div class="map-card">
-          <div class="map-head"><p class="map-title">Spatial Design C, Residential: image 1</p><button type="button" class="map-close" aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="1.6" fill="none" stroke-linecap="round"/></svg></button></div>
-          <div class="map-frame"><img src="../Project%20Spatial%20Design/Media/C1.jpeg" alt="Spatial Design C, Residential: image 1"></div>
+          <div class="map-head"><button type="button" class="map-close" aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="1.6" fill="none" stroke-linecap="round"/></svg></button></div>
+          <div class="map-frame"><img src="/Project%20Spatial%20Design/Media/C3.jpeg" alt="Spatial Design C, Residential: image 3"></div>
         </div>
       </figure>
-      <figure class="map-slide" data-series="C" hidden>
+  <aside class="map-info" data-series="D" aria-label="Project details, Spatial Design D" hidden>
+    <dl class="map-fields">
+      <div class="map-field"><dt>Project Name</dt><dd>The Angular House</dd></div>
+      <div class="map-field"><dt>Company</dt><dd>PR Design Group</dd></div>
+      <div class="map-field"><dt>Role</dt><dd>Project Lead: Design and Management</dd></div>
+      <div class="map-field"><dt>Area</dt><dd>24,000 sqft</dd></div>
+    </dl>
+    <div class="map-desc">
+      <p class="map-desc-title">Project Description</p>
+      <div class="map-desc-box">A bold composition of shifting planes, this multi-level residence is defined by its angular facade, where cement textures and laterite cladding come together with precision. Metal screens introduce depth while responding to the sun.
+
+At its core, a double-height, skylit courtyard anchors the home, drawing light inward and seamlessly connecting living, private, and transitional spaces across levels.
+
+From open living areas spilling into landscaped decks, to an elevated entertainment level with a lounge, bar, and terrace, every layer is designed as a dialogue between geometry, light, and landscape.</div>
+    </div>
+  </aside>
+      <figure class="map-slide" data-series="D" hidden>
         <div class="map-card">
-          <div class="map-head"><p class="map-title">Spatial Design C, Residential: image 3</p><button type="button" class="map-close" aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="1.6" fill="none" stroke-linecap="round"/></svg></button></div>
-          <div class="map-frame"><img src="../Project%20Spatial%20Design/Media/C3.jpeg" alt="Spatial Design C, Residential: image 3"></div>
+          <div class="map-head"><button type="button" class="map-close" aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="1.6" fill="none" stroke-linecap="round"/></svg></button></div>
+          <div class="map-frame"><img src="/Project%20Spatial%20Design/Media/D_Hero.jpeg" alt="Spatial Design D, Residential: hero"></div>
         </div>
       </figure>
       <figure class="map-slide" data-series="D" hidden>
         <div class="map-card">
-          <div class="map-head"><p class="map-title">Spatial Design D, Residential: hero</p><button type="button" class="map-close" aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="1.6" fill="none" stroke-linecap="round"/></svg></button></div>
-          <div class="map-frame"><img src="../Project%20Spatial%20Design/Media/D_Hero.jpeg" alt="Spatial Design D, Residential: hero"></div>
+          <div class="map-head"><button type="button" class="map-close" aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="1.6" fill="none" stroke-linecap="round"/></svg></button></div>
+          <div class="map-frame"><img src="/Project%20Spatial%20Design/Media/D1.jpeg" alt="Spatial Design D, Residential: image 1"></div>
         </div>
       </figure>
       <figure class="map-slide" data-series="D" hidden>
         <div class="map-card">
-          <div class="map-head"><p class="map-title">Spatial Design D, Residential: image 1</p><button type="button" class="map-close" aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="1.6" fill="none" stroke-linecap="round"/></svg></button></div>
-          <div class="map-frame"><img src="../Project%20Spatial%20Design/Media/D1.jpeg" alt="Spatial Design D, Residential: image 1"></div>
+          <div class="map-head"><button type="button" class="map-close" aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="1.6" fill="none" stroke-linecap="round"/></svg></button></div>
+          <div class="map-frame"><img src="/Project%20Spatial%20Design/Media/D2.jpeg" alt="Spatial Design D, Residential: image 2"></div>
         </div>
       </figure>
       <figure class="map-slide" data-series="D" hidden>
         <div class="map-card">
-          <div class="map-head"><p class="map-title">Spatial Design D, Residential: image 2</p><button type="button" class="map-close" aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="1.6" fill="none" stroke-linecap="round"/></svg></button></div>
-          <div class="map-frame"><img src="../Project%20Spatial%20Design/Media/D2.jpeg" alt="Spatial Design D, Residential: image 2"></div>
+          <div class="map-head"><button type="button" class="map-close" aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="1.6" fill="none" stroke-linecap="round"/></svg></button></div>
+          <div class="map-frame"><img src="/Project%20Spatial%20Design/Media/D3.jpeg" alt="Spatial Design D, Residential: image 3"></div>
         </div>
       </figure>
       <figure class="map-slide" data-series="D" hidden>
         <div class="map-card">
-          <div class="map-head"><p class="map-title">Spatial Design D, Residential: image 3</p><button type="button" class="map-close" aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="1.6" fill="none" stroke-linecap="round"/></svg></button></div>
-          <div class="map-frame"><img src="../Project%20Spatial%20Design/Media/D3.jpeg" alt="Spatial Design D, Residential: image 3"></div>
+          <div class="map-head"><button type="button" class="map-close" aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="1.6" fill="none" stroke-linecap="round"/></svg></button></div>
+          <div class="map-frame"><img src="/Project%20Spatial%20Design/Media/D4.jpeg" alt="Spatial Design D, Residential: image 4"></div>
         </div>
       </figure>
-      <figure class="map-slide" data-series="D" hidden>
+  <aside class="map-info" data-series="E" aria-label="Project details, Spatial Design E" hidden>
+    <dl class="map-fields">
+      <div class="map-field"><dt>Project Name</dt><dd>The Lit Slit</dd></div>
+      <div class="map-field"><dt>Company</dt><dd>Mode Design</dd></div>
+      <div class="map-field"><dt>Role</dt><dd>Project Lead: Design and Management</dd></div>
+      <div class="map-field"><dt>Area</dt><dd>10000 sqft</dd></div>
+    </dl>
+    <div class="map-desc">
+      <p class="map-desc-title">Project Description</p>
+      <div class="map-desc-box">A phased residential renovation of a bungalow in central Ahmedabad. Phase 1 focused on redesigning the private suites (bedrooms and en-suite bathrooms), followed by Phase 2, which transformed the communal living spaces, lounge, kitchen, and reception area.
+
+Because the family continued living in the home throughout construction, we had to sequence the design and execution to minimize daily disruption, bringing the full project timeline to roughly 8 months. As one of our earliest commissions as a solo practice, the project's seamless execution directly drove a wave of new client referrals.</div>
+    </div>
+  </aside>
+      <figure class="map-slide" data-series="E" hidden>
         <div class="map-card">
-          <div class="map-head"><p class="map-title">Spatial Design D, Residential: image 4</p><button type="button" class="map-close" aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="1.6" fill="none" stroke-linecap="round"/></svg></button></div>
-          <div class="map-frame"><img src="../Project%20Spatial%20Design/Media/D4.jpeg" alt="Spatial Design D, Residential: image 4"></div>
+          <div class="map-head"><button type="button" class="map-close" aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="1.6" fill="none" stroke-linecap="round"/></svg></button></div>
+          <div class="map-frame"><img src="/Project%20Spatial%20Design/Media/E_Hero.jpg" alt="Spatial Design E, Renovation: hero"></div>
         </div>
       </figure>
       <figure class="map-slide" data-series="E" hidden>
         <div class="map-card">
-          <div class="map-head"><p class="map-title">Spatial Design E, Renovation: hero</p><button type="button" class="map-close" aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="1.6" fill="none" stroke-linecap="round"/></svg></button></div>
-          <div class="map-frame"><img src="../Project%20Spatial%20Design/Media/E_Hero.jpg" alt="Spatial Design E, Renovation: hero"></div>
+          <div class="map-head"><button type="button" class="map-close" aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="1.6" fill="none" stroke-linecap="round"/></svg></button></div>
+          <div class="map-frame"><img src="/Project%20Spatial%20Design/Media/E2.jpg" alt="Spatial Design E, Renovation: image 2"></div>
         </div>
       </figure>
       <figure class="map-slide" data-series="E" hidden>
         <div class="map-card">
-          <div class="map-head"><p class="map-title">Spatial Design E, Renovation: image 2</p><button type="button" class="map-close" aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="1.6" fill="none" stroke-linecap="round"/></svg></button></div>
-          <div class="map-frame"><img src="../Project%20Spatial%20Design/Media/E2.jpg" alt="Spatial Design E, Renovation: image 2"></div>
+          <div class="map-head"><button type="button" class="map-close" aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="1.6" fill="none" stroke-linecap="round"/></svg></button></div>
+          <div class="map-frame"><img src="/Project%20Spatial%20Design/Media/E3.jpg" alt="Spatial Design E, Renovation: image 3"></div>
         </div>
       </figure>
       <figure class="map-slide" data-series="E" hidden>
         <div class="map-card">
-          <div class="map-head"><p class="map-title">Spatial Design E, Renovation: image 3</p><button type="button" class="map-close" aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="1.6" fill="none" stroke-linecap="round"/></svg></button></div>
-          <div class="map-frame"><img src="../Project%20Spatial%20Design/Media/E3.jpg" alt="Spatial Design E, Renovation: image 3"></div>
+          <div class="map-head"><button type="button" class="map-close" aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="1.6" fill="none" stroke-linecap="round"/></svg></button></div>
+          <div class="map-frame"><img src="/Project%20Spatial%20Design/Media/E4.jpg" alt="Spatial Design E, Renovation: image 4"></div>
         </div>
       </figure>
       <figure class="map-slide" data-series="E" hidden>
         <div class="map-card">
-          <div class="map-head"><p class="map-title">Spatial Design E, Renovation: image 4</p><button type="button" class="map-close" aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="1.6" fill="none" stroke-linecap="round"/></svg></button></div>
-          <div class="map-frame"><img src="../Project%20Spatial%20Design/Media/E4.jpg" alt="Spatial Design E, Renovation: image 4"></div>
+          <div class="map-head"><button type="button" class="map-close" aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="1.6" fill="none" stroke-linecap="round"/></svg></button></div>
+          <div class="map-frame"><img src="/Project%20Spatial%20Design/Media/E5.png" alt="Spatial Design E, Renovation: image 5"></div>
         </div>
       </figure>
-      <figure class="map-slide" data-series="E" hidden>
-        <div class="map-card">
-          <div class="map-head"><p class="map-title">Spatial Design E, Renovation: image 5</p><button type="button" class="map-close" aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="1.6" fill="none" stroke-linecap="round"/></svg></button></div>
-          <div class="map-frame"><img src="../Project%20Spatial%20Design/Media/E5.png" alt="Spatial Design E, Renovation: image 5"></div>
-        </div>
-      </figure>
+  </div>
     <button type="button" class="map-nav next" aria-label="Next image"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M9 6l6 6-6 6" stroke="currentColor" stroke-width="1.6" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
   </div>
 </div>
@@ -617,6 +728,8 @@
     if (e) e.preventDefault();
     opener = e ? e.currentTarget : null;
     slides = all.filter(function (s) { return s.getAttribute('data-series') === series; });
+    // only this set's project panel shows
+    dlg.querySelectorAll('.map-info').forEach(function (a) { a.hidden = a.getAttribute('data-series') !== series; });
     fitToView();
     show(0);
     dlg.hidden = false;
@@ -624,6 +737,7 @@
   }
   function closeDlg() { dlg.hidden = true; if (opener) opener.focus(); }
   document.querySelectorAll('[data-series]').forEach(function (c) {
+    if (dlg.contains(c)) return;   // the slides in the gallery carry the same attribute: a click inside the gallery must not reopen it
     c.addEventListener('click', function (e) { openSeries(c.getAttribute('data-series'), e); });
   });
   dlg.querySelectorAll('.map-close').forEach(function (b) { b.addEventListener('click', closeDlg); });
@@ -637,6 +751,46 @@
     if (e.key === 'ArrowLeft') show(idx - 1);
   });
   window.addEventListener('resize', function () { if (!dlg.hidden) fitToView(); });
+  // the panel's details can be edited in place. One set has one panel: an edit applies to every photo of that set, and is kept in this browser
+  var PANEL_KEY = 'spatial-gallery-panels';
+  var panels = {};
+  try { panels = JSON.parse(localStorage.getItem(PANEL_KEY)) || {}; } catch (err) { panels = {}; }
+  function savePanels() { try { localStorage.setItem(PANEL_KEY, JSON.stringify(panels)); } catch (err) { /* storage blocked: the edit lasts until reload */ } }
+  dlg.querySelectorAll('.map-info').forEach(function (panel) {
+    var set = panel.getAttribute('data-series');
+    panels[set] = panels[set] || {};
+    panel.querySelectorAll('.map-field dd, .map-desc-box').forEach(function (el) {
+      var multi = el.classList.contains('map-desc-box');   // the description keeps line breaks; the other fields are one line
+      var label = multi ? 'Project Description' : el.parentNode.querySelector('dt').textContent;
+      var original = el.textContent;
+      if (typeof panels[set][label] === 'string') el.textContent = panels[set][label];
+      el.contentEditable = 'true';
+      el.spellcheck = false;
+      el.title = 'Click to edit';
+      // typing here must not turn the photos or close the dialogue; Enter finishes a one-line field, Escape finishes any field
+      el.addEventListener('keydown', function (e) {
+        e.stopPropagation();
+        if (e.key === 'Escape' || (e.key === 'Enter' && !multi)) { e.preventDefault(); el.blur(); }
+      });
+      el.addEventListener('paste', function (e) {
+        e.preventDefault();
+        document.execCommand('insertText', false, (e.clipboardData || window.clipboardData).getData('text/plain'));
+      });
+      el.addEventListener('blur', function () {
+        var text = multi ? el.innerText.replace(/\n{3,}/g, '\n\n').trim() : el.textContent.replace(/\s+/g, ' ').trim();
+        if (!text) text = original;   // an empty field goes back to its placeholder
+        el.textContent = text;
+        panels[set][label] = text;
+        savePanels();
+      });
+    });
+  });
+  // each photo keeps its own shape: its ratio is read once it loads
+  dlg.querySelectorAll('.map-frame img').forEach(function (im) {
+    function ratio() { if (im.naturalWidth) im.style.setProperty('--r', (im.naturalWidth / im.naturalHeight).toFixed(4)); }
+    if (im.complete) ratio(); else im.addEventListener('load', ratio);
+  });
+
 })();
 </script>
 </body>

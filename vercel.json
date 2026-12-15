@@ -1,0 +1,41 @@
+{
+  "redirects": [
+    {
+      "source": "/",
+      "destination": "/HTML/index.html",
+      "permanent": false
+    },
+    {
+      "source": "/Interact.html",
+      "destination": "/HTML/index.html?play=1",
+      "permanent": false
+    },
+    {
+      "source": "/Play.html",
+      "destination": "/HTML/index.html?section=play",
+      "permanent": false
+    }
+  ],
+  "rewrites": [
+    {
+      "source": "/EEZ.html",
+      "destination": "/HTML/project-eez.html"
+    },
+    {
+      "source": "/CareLink.html",
+      "destination": "/HTML/project-carelink.html"
+    },
+    {
+      "source": "/SpatialDesign.html",
+      "destination": "/HTML/project-spatial-design.html"
+    },
+    {
+      "source": "/Play/Cabo.html",
+      "destination": "/Play%20Cabo/cabo.html"
+    },
+    {
+      "source": "/Play/Touchlamp.html",
+      "destination": "/Play%20Cabo/camera-gate.html"
+    }
+  ]
+}

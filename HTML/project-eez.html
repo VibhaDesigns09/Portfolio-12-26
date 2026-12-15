@@ -10,12 +10,24 @@
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@200;300;400;450;600&amp;display=swap" rel="stylesheet"/>
 <script>
   // The case study is a branch of the home page: opened on its own, it goes to the home page with the case open
-  if (!new URLSearchParams(location.search).get('embed')) location.replace('index.html?case=eez');
+  if (!new URLSearchParams(location.search).get('embed')) location.replace('/HTML/index.html?case=eez');
   else {
     document.documentElement.className += ' embedded';
     // scale to fit: the page is drawn at the side panel's width (813px); --fit zooms it to the window width
-    var fitPage = function () { document.documentElement.style.setProperty('--fit', (window.innerWidth / 813).toFixed(4)); };
-    fitPage(); window.addEventListener('resize', fitPage);
+    // scaled with a transform, not CSS zoom: the layout stays 813px wide, and the scrollable height follows the scaled page at every window size
+    var fitPage = function () {
+      var fit = window.innerWidth / 813;
+      document.documentElement.style.setProperty('--fit', fit.toFixed(4));
+      var page = document.querySelector('.page');   // this script runs before the page is parsed, so it is looked up again on DOMContentLoaded
+      if (!page) return;
+      page.style.transformOrigin = '0 0';
+      // the page starts 53.5px above the window (its margin-top), so its top is moved down by 53.5 * (1 - fit) to land at -53.5 * fit
+      page.style.transform = 'translateY(' + (53.5 * (1 - fit)) + 'px) scale(' + fit + ')';
+      // the stage is the scaled page's size and clips the unscaled layout, so the scroll range is the scaled height
+      var stage = document.querySelector('.stage');
+      if (stage) { stage.style.position = 'relative'; stage.style.overflow = 'hidden'; stage.style.height = ((page.offsetHeight - 53.5) * fit) + 'px'; }
+    };
+    fitPage(); window.addEventListener('resize', fitPage); document.addEventListener('DOMContentLoaded', fitPage);
   }
 </script>
 <style>
@@ -134,7 +146,7 @@
     html.embedded .topbar { display: none; }
     /* scale to fit: the whole page is drawn at 813px and zoomed to the window width, so gutters, borders, radii and text all scale together */
     /* the hidden top bar leaves space above the first title; pull the page up so the title starts at the top of the window */
-    html.embedded .page { width: 813px; zoom: var(--fit, 1); padding-top: 0; margin-top: -53.5px; }
+    html.embedded .page { width: 813px; padding-top: 0; margin-top: -53.5px; }
 
     /* top nav: the homepage nav bar */
     /* nav colour locked to the home page (its charcoal, #222428) */
@@ -235,19 +247,18 @@
 
     /* small screens: boxes stack in reading order, no clamping */
     @media (max-width: 719px) {
-      html.embedded .page { width: auto; zoom: 1; }
-      .page { display: block; padding: 0 var(--gutter); }
-      .landing { padding: 0; }
-      .side { display: none; }
-      .content { padding: 0; }
-      .land, .canvas { height: auto !important; display: flex; flex-direction: column; gap: 14px; }
-      .b, .land .b { position: relative !important; left: auto !important; top: auto !important; width: 100% !important; height: auto !important; min-height: 40px; }
-      .b.img { height: 240px !important; }
-      .b.bare, .b.label, .b.sub, .b.cap { height: auto !important; }
-      .fit, .sub-one { display: block !important; -webkit-line-clamp: none !important; white-space: normal !important; }
-      .b.card .dataslot, .b.card .detail, .b.card .detailbg, .b.card .card-title, .b.card .card-body { position: relative !important; left: auto !important; top: auto !important; width: 100% !important; height: auto !important; }
-      .b.card .detailbg { display: none; }
-      .gap-chart, .gap-brackets { display: none; }
+      html:not(.embedded) .page { display: block; padding: 0 var(--gutter); }
+      html:not(.embedded) .landing { padding: 0; }
+      html:not(.embedded) .side { display: none; }
+      html:not(.embedded) .content { padding: 0; }
+      html:not(.embedded) .land, html:not(.embedded) .canvas { height: auto !important; display: flex; flex-direction: column; gap: 14px; }
+      html:not(.embedded) .b, html:not(.embedded) .land .b { position: relative !important; left: auto !important; top: auto !important; width: 100% !important; height: auto !important; min-height: 40px; }
+      html:not(.embedded) .b.img { height: 240px !important; }
+      html:not(.embedded) .b.bare, html:not(.embedded) .b.label, html:not(.embedded) .b.sub, html:not(.embedded) .b.cap { height: auto !important; }
+      html:not(.embedded) .fit, html:not(.embedded) .sub-one { display: block !important; -webkit-line-clamp: none !important; white-space: normal !important; }
+      html:not(.embedded) .b.card .dataslot, html:not(.embedded) .b.card .detail, html:not(.embedded) .b.card .detailbg, html:not(.embedded) .b.card .card-title, html:not(.embedded) .b.card .card-body { position: relative !important; left: auto !important; top: auto !important; width: 100% !important; height: auto !important; }
+      html:not(.embedded) .b.card .detailbg { display: none; }
+      html:not(.embedded) .gap-chart, html:not(.embedded) .gap-brackets { display: none; }
     }
     /* ---- dark mode: follows the home page's Dark / Light setting (data-theme on <html>) ---- */
     html[data-theme="dark"] {
@@ -294,7 +305,7 @@
     html[data-theme="dark"] .map-dialog { background: rgba(31, 31, 31, 0.85); }
   </style>
 </head>
-<body>
+<body><div class="stage">
 <div class="page">
 <nav aria-label="Sections" class="side">
 <button aria-expanded="false" aria-label="Expand sidebar" class="side-toggle" type="button">
@@ -314,9 +325,9 @@
       <svg viewBox="0 0 24 24" aria-hidden="true"><rect width="18" height="18" x="3" y="3" rx="2"/><path d="M9 3v18"/></svg>
     </button>
     <nav class="nav-links">
-      <a href="index.html" class="is-active" aria-current="page">Work</a>
-      <a href="index.html">Play</a>
-      <a href="index.html">About</a>
+      <a href="/HTML/index.html" class="is-active" aria-current="page">Work</a>
+      <a href="/HTML/index.html">Play</a>
+      <a href="/HTML/index.html">About</a>
     </nav>
   </header></div>
 
@@ -329,7 +340,7 @@
 <div class="b bare fitbox" style="--x:73.695;--w:6.426;--y:75.082;--h:2.593"><p class="fit" style="font-size:calc(1.5124 * var(--pt));font-weight:300;line-height:calc(2.5928 * var(--pt))"><span style="font-size:calc(1.5124 * var(--pt));color:rgb(22, 22, 22)">5 Months</span></p></div>
 <div class="b bare fitbox" style="--x:89.357;--w:10.643;--y:75.082;--h:7.130"><p class="fit" style="font-size:calc(1.5124 * var(--pt));font-weight:400;line-height:calc(2.5928 * var(--pt))"><span style="font-size:calc(1.5124 * var(--pt));font-weight:400;color:rgb(22, 22, 22)">Vibha Tourani<br></span><span style="font-size:calc(1.5124 * var(--pt));font-weight:400;color:rgb(22, 22, 22)">Kavya, Shrishti, Kareena</span></p></div>
 <div class="b line" style="--x:0.000;--w:100.000;--y:87.614;--h:0.108;background:rgb(204, 204, 204)"></div>
-<div class="b img" style="--x:0.000;--w:100.000;--y:37.487;--h:32.194"><img alt="EEZ app on a phone, with the tagline: keeping it simple" src="../Project%20EEZ/Media/Hero%282%29.png?v=3"/></div>
+<div class="b img" style="--x:0.000;--w:100.000;--y:37.487;--h:32.194"><img alt="EEZ app on a phone, with the tagline: keeping it simple" src="/Project%20EEZ/Media/Hero%282%29.png?v=3"/></div>
 <div class="b bare" style="--x:0.000;--w:2.410;--y:75.082;--h:2.593;color:#161616"><svg viewBox="0 0 256 256" aria-hidden="true" fill="currentColor" style="display:block;width:100%;height:100%"><path d="M32,64a8,8,0,0,1,8-8H216a8,8,0,0,1,0,16H40A8,8,0,0,1,32,64Zm8,48H168a8,8,0,0,0,0-16H40a8,8,0,0,0,0,16Zm176,24H40a8,8,0,0,0,0,16H216a8,8,0,0,0,0-16Zm-48,40H40a8,8,0,0,0,0,16H168a8,8,0,0,0,0-16Z"/></svg></div>
 <div class="b bare" style="--x:20.683;--w:2.410;--y:75.082;--h:2.593;color:#161616"><svg viewBox="0 0 256 256" aria-hidden="true" fill="currentColor" style="display:block;width:100%;height:100%"><path d="M224,40V76a8,8,0,0,1-16,0V48H180a8,8,0,0,1,0-16h36A8,8,0,0,1,224,40Zm-8,132a8,8,0,0,0-8,8v28H180a8,8,0,0,0,0,16h36a8,8,0,0,0,8-8V180A8,8,0,0,0,216,172ZM76,208H48V180a8,8,0,0,0-16,0v36a8,8,0,0,0,8,8H76a8,8,0,0,0,0-16ZM40,84a8,8,0,0,0,8-8V48H76a8,8,0,0,0,0-16H40a8,8,0,0,0-8,8V76A8,8,0,0,0,40,84Zm136,92a8,8,0,0,1-6.41-3.19,52,52,0,0,0-83.2,0,8,8,0,1,1-12.8-9.62A67.94,67.94,0,0,1,101,141.51a40,40,0,1,1,53.94,0,67.94,67.94,0,0,1,27.43,21.68A8,8,0,0,1,176,176Zm-48-40a24,24,0,1,0-24-24A24,24,0,0,0,128,136Z"/></svg></div>
 <div class="b bare" style="--x:41.516;--w:2.410;--y:75.082;--h:2.593;color:#161616"><svg viewBox="0 0 256 256" aria-hidden="true" fill="currentColor" style="display:block;width:100%;height:100%"><path d="M230.91,172A8,8,0,0,1,228,182.91l-96,56a8,8,0,0,1-8.06,0l-96-56A8,8,0,0,1,36,169.09l92,53.65,92-53.65A8,8,0,0,1,230.91,172ZM220,121.09l-92,53.65L36,121.09A8,8,0,0,0,28,134.91l96,56a8,8,0,0,0,8.06,0l96-56A8,8,0,1,0,220,121.09ZM24,80a8,8,0,0,1,4-6.91l96-56a8,8,0,0,1,8.06,0l96,56a8,8,0,0,1,0,13.82l-96,56a8,8,0,0,1-8.06,0l-96-56A8,8,0,0,1,24,80Zm23.88,0L128,126.74,208.12,80,128,33.26Z"/></svg></div>
@@ -359,15 +370,15 @@
 <div class="b bare" style="--x:54.289;--w:45.711;--y:664.279;--h:13.040;background:#e7e7e2;border:1px solid rgb(90, 72, 184);border-radius:12px"></div>
 <div class="b bare" style="--x:0.000;--w:17.927;--y:703.181;--h:15.013;border:1px solid rgb(90, 72, 184);border-radius:12px"></div>
 <div class="b bare" style="--x:27.309;--w:17.927;--y:703.181;--h:15.013;border:1px solid rgb(90, 72, 184);border-radius:12px"></div>
-<div class="b img" style="--x:0.000;--w:48.320;--y:664.279;--h:29.368;border-radius:12px"><img alt="Testing with students" src="../Project%20EEZ/case-study/assets/media/testing-2.jpg" style="object-position: left center"/></div>
+<div class="b img" style="--x:0.000;--w:48.320;--y:664.279;--h:29.368;border-radius:12px"><img alt="Testing with students" src="/Project%20EEZ/case-study/assets/media/testing-2.jpg" style="object-position: left center"/></div>
 <div class="b bare" style="--x:54.738;--w:17.927;--y:703.181;--h:15.013;border:1px solid rgb(90, 72, 184);border-radius:12px"></div>
 <div class="b bare" style="--x:0.000;--w:17.927;--y:719.508;--h:15.013;border:1px solid rgb(90, 72, 184);border-radius:12px"></div>
 <div class="b bare" style="--x:27.309;--w:17.927;--y:719.508;--h:15.013;border:1px solid rgb(90, 72, 184);border-radius:12px"></div>
 <div class="b bare" style="--x:54.738;--w:17.927;--y:719.508;--h:15.013;border:1px solid rgb(90, 72, 184);border-radius:12px"></div>
 <div class="b bare" style="--x:82.042;--w:17.958;--y:703.181;--h:15.013;border:1px solid rgb(90, 72, 184);border-radius:12px"></div>
-<div class="b img" style="--x:47.370;--w:52.630;--y:792.927;--h:42.627"><img alt="EEZ team presenting the project" src="../Project%20EEZ/case-study/assets/media/learning.jpg"/></div>
-<div class="b img" style="--x:49.982;--w:50.018;--y:517.551;--h:21.478;background:#563EF1;border:1px solid rgb(90, 72, 184);border-radius:12px"><img alt="EEZ logo" src="../Project%20EEZ/Media/Logo.png" style="object-fit: contain"/></div>
-<div class="b img" style="--x:49.982;--w:50.018;--y:542.426;--h:21.478;border:1px solid rgb(90, 72, 184);border-radius:12px"><img alt="EEZ social creatives" src="../Project%20EEZ/case-study/assets/media/social-creatives.jpg" style="object-position: center top; transform: scale(1.25); transform-origin: center top"/></div>
+<div class="b img" style="--x:47.370;--w:52.630;--y:792.927;--h:42.627"><img alt="EEZ team presenting the project" src="/Project%20EEZ/case-study/assets/media/learning.jpg"/></div>
+<div class="b img" style="--x:49.982;--w:50.018;--y:517.551;--h:21.478;background:#563EF1;border:1px solid rgb(90, 72, 184);border-radius:12px"><img alt="EEZ logo" src="/Project%20EEZ/Media/Logo.png" style="object-fit: contain"/></div>
+<div class="b img" style="--x:49.982;--w:50.018;--y:542.426;--h:21.478;border:1px solid rgb(90, 72, 184);border-radius:12px"><img alt="EEZ social creatives" src="/Project%20EEZ/case-study/assets/media/social-creatives.jpg" style="object-position: center top; transform: scale(1.25); transform-origin: center top"/></div>
 <div class="b bare line" style="--x:0.000;--w:100.000;--y:640.391;--h:0.110;background:#d6d6d0"></div>
 <div class="b bare" style="--x:14.488;--w:17.096;--y:621.981;--h:0.110;background:rgb(140, 143, 148)"></div>
 <div class="b bare" style="--x:36.807;--w:16.740;--y:621.981;--h:0.110;background:rgb(140, 143, 148)"></div>
@@ -379,16 +390,16 @@
 <div class="b bare" style="--x:37.516;--w:2.374;--y:345.673;--h:2.192;background:transparent;border:1px solid rgb(90, 72, 184);border-radius:50%"></div>
 <div class="b bare" style="--x:52.594;--w:2.374;--y:345.783;--h:2.192;background:transparent;border:1px solid rgb(90, 72, 184);border-radius:50%"></div>
 <div class="b bare" style="--x:69.571;--w:2.374;--y:345.673;--h:2.192;background:transparent;border:1px solid rgb(90, 72, 184);border-radius:50%"></div>
-<div class="b img phone" style="--x:1.069;--w:23.863;--y:339.098;--h:45.366"><div class="iphone"><video autoplay loop muted playsinline preload="auto" src="../Project%20EEZ/Protoyping/leakability-score.mp4?v=4" aria-label="Leakability Score prototype"></video></div></div>
+<div class="b img phone" style="--x:1.069;--w:23.863;--y:339.098;--h:45.366"><div class="iphone"><video autoplay loop muted playsinline preload="auto" src="/Project%20EEZ/Protoyping/leakability-score.mp4?v=4" aria-label="Leakability Score prototype"></video></div></div>
 <div class="b bare" style="--x:3.087;--w:49.863;--y:393.779;--h:18.519;border:1px solid rgb(90, 72, 184);border-radius:0px 0px 12px 12px"></div>
 <div class="b bare" style="--x:4.867;--w:2.374;--y:396.738;--h:2.192;background:transparent;border:1px solid rgb(90, 72, 184);border-radius:50%"></div>
 <div class="b bare" style="--x:19.945;--w:2.374;--y:396.847;--h:2.192;background:transparent;border:1px solid rgb(90, 72, 184);border-radius:50%"></div>
 <div class="b bare" style="--x:36.922;--w:2.374;--y:396.738;--h:2.192;background:transparent;border:1px solid rgb(90, 72, 184);border-radius:50%"></div>
-<div class="b img phone" style="--x:61.736;--w:23.863;--y:390.119;--h:45.476"><div class="iphone"><video autoplay loop muted playsinline preload="auto" src="../Project%20EEZ/Protoyping/fraud-detector.mp4?v=4" aria-label="AI Fraud Detector prototype"></video></div></div>
+<div class="b img phone" style="--x:61.736;--w:23.863;--y:390.119;--h:45.476"><div class="iphone"><video autoplay loop muted playsinline preload="auto" src="/Project%20EEZ/Protoyping/fraud-detector.mp4?v=4" aria-label="AI Fraud Detector prototype"></video></div></div>
 <div class="b bare" style="--x:3.087;--w:49.863;--y:444.844;--h:15.999;border:1px solid rgb(90, 72, 184);border-radius:0px 0px 12px 12px"></div>
 <div class="b bare" style="--x:4.867;--w:2.374;--y:447.802;--h:2.192;background:transparent;border:1px solid rgb(90, 72, 184);border-radius:50%"></div>
 <div class="b bare" style="--x:29.799;--w:2.374;--y:447.802;--h:2.192;background:transparent;border:1px solid rgb(90, 72, 184);border-radius:50%"></div>
-<div class="b img phone" style="--x:61.736;--w:23.863;--y:441.228;--h:45.476"><div class="iphone"><video autoplay loop muted playsinline preload="auto" src="../Project%20EEZ/Protoyping/sos-mode.mp4?v=4" aria-label="SOS Mode prototype"></video></div></div>
+<div class="b img phone" style="--x:61.736;--w:23.863;--y:441.228;--h:45.476"><div class="iphone"><video autoplay loop muted playsinline preload="auto" src="/Project%20EEZ/Protoyping/sos-mode.mp4?v=4" aria-label="SOS Mode prototype"></video></div></div>
 <div class="b bare line" style="--x:0.000;--w:100.000;--y:492.292;--h:0.110;background:#d6d6d0"></div>
 <div class="b bare" style="--x:60.430;--w:15.671;--y:287.979;--h:0.110;background:rgb(161, 161, 161)"></div>
 <div class="b bare" style="--x:12.466;--w:19.233;--y:287.979;--h:0.110;background:rgb(90, 72, 184)"></div>
@@ -420,9 +431,9 @@
 <div class="b bare" style="--x:0.000;--w:46.421;--y:206.889;--h:0.657;border:1px solid #8c8f94;border-top:0"></div>
 <div class="b bare" style="--x:46.302;--w:34.548;--y:206.889;--h:0.657;border:1px solid #5a48b8;border-top:0"></div>
 <div class="b bare line" style="--x:0.000;--w:100.000;--y:226.504;--h:0.110;background:#d6d6d0"></div>
-<div class="b img" style="--x:0.000;--w:30.393;--y:131.497;--h:15.122;border:1px solid rgb(90, 72, 184);border-radius:12px;box-shadow:0px 0.7961918735236395px 0.7961918735236395px -0.9375px rgba(0,0,0,0.18),0px 2.414506143104518px 2.414506143104518px -1.875px rgba(0,0,0,0.17),0px 6.382653521484461px 6.382653521484461px -2.8125px rgba(0,0,0,0.15),0px 20px 20px -3.75px rgba(0,0,0,0.06)"><img alt="Research phase 01, workshop" src="../Project%20EEZ/case-study/assets/research/phase01-4.jpg"/></div>
-<div class="b img" style="--x:35.735;--w:30.393;--y:131.497;--h:15.122;border:1px solid rgb(90, 72, 184);border-radius:12px;box-shadow:0px 0.7961918735236395px 0.7961918735236395px -0.9375px rgba(0,0,0,0.18),0px 2.414506143104518px 2.414506143104518px -1.875px rgba(0,0,0,0.17),0px 6.382653521484461px 6.382653521484461px -2.8125px rgba(0,0,0,0.15),0px 20px 20px -3.75px rgba(0,0,0,0.06)"><img alt="Research phase 01, image 1" src="../Project%20EEZ/case-study/assets/research/phase01-1.png"/></div>
-<div class="b img" style="--x:69.607;--w:30.393;--y:131.497;--h:15.122;border:1px solid rgb(90, 72, 184);border-radius:12px;box-shadow:0px 0.7961918735236395px 0.7961918735236395px -0.9375px rgba(0,0,0,0.18),0px 2.414506143104518px 2.414506143104518px -1.875px rgba(0,0,0,0.17),0px 6.382653521484461px 6.382653521484461px -2.8125px rgba(0,0,0,0.15),0px 20px 20px -3.75px rgba(0,0,0,0.06)"><img alt="Research phase 01, image 2" src="../Project%20EEZ/case-study/assets/research/phase01-2.png"/></div>
+<div class="b img" style="--x:0.000;--w:30.393;--y:131.497;--h:15.122;border:1px solid rgb(90, 72, 184);border-radius:12px;box-shadow:0px 0.7961918735236395px 0.7961918735236395px -0.9375px rgba(0,0,0,0.18),0px 2.414506143104518px 2.414506143104518px -1.875px rgba(0,0,0,0.17),0px 6.382653521484461px 6.382653521484461px -2.8125px rgba(0,0,0,0.15),0px 20px 20px -3.75px rgba(0,0,0,0.06)"><img alt="Research phase 01, workshop" src="/Project%20EEZ/case-study/assets/research/phase01-4.jpg"/></div>
+<div class="b img" style="--x:35.735;--w:30.393;--y:131.497;--h:15.122;border:1px solid rgb(90, 72, 184);border-radius:12px;box-shadow:0px 0.7961918735236395px 0.7961918735236395px -0.9375px rgba(0,0,0,0.18),0px 2.414506143104518px 2.414506143104518px -1.875px rgba(0,0,0,0.17),0px 6.382653521484461px 6.382653521484461px -2.8125px rgba(0,0,0,0.15),0px 20px 20px -3.75px rgba(0,0,0,0.06)"><img alt="Research phase 01, image 1" src="/Project%20EEZ/case-study/assets/research/phase01-1.png"/></div>
+<div class="b img" style="--x:69.607;--w:30.393;--y:131.497;--h:15.122;border:1px solid rgb(90, 72, 184);border-radius:12px;box-shadow:0px 0.7961918735236395px 0.7961918735236395px -0.9375px rgba(0,0,0,0.18),0px 2.414506143104518px 2.414506143104518px -1.875px rgba(0,0,0,0.17),0px 6.382653521484461px 6.382653521484461px -2.8125px rgba(0,0,0,0.15),0px 20px 20px -3.75px rgba(0,0,0,0.06)"><img alt="Research phase 01, image 2" src="/Project%20EEZ/case-study/assets/research/phase01-2.png"/></div>
 <div class="b bare" style="--x:0.000;--w:30.393;--y:131.497;--h:23.895;border:1px solid rgb(90, 72, 184);border-radius:12px"></div>
 <div class="b bare" style="--x:35.735;--w:30.393;--y:131.497;--h:23.895;border:1px solid rgb(90, 72, 184);border-radius:12px"></div>
 <div class="b bare" style="--x:69.607;--w:30.393;--y:131.497;--h:23.895;border:1px solid rgb(90, 72, 184);border-radius:12px"></div>
@@ -610,7 +621,7 @@
           // The nav button shows the home page's left panel
           if (embedded) { window.parent.postMessage({ type: 'eez-toggle-sidebar' }, '*'); return; }
           try { localStorage.setItem(HOME_KEY, 'open'); } catch (err) { /* no storage */ }
-          window.location.href = 'index.html';
+          window.location.href = '/HTML/index.html';
           return;
         }
         if (embedded) { window.parent.postMessage({ type: 'eez-toggle-sidebar' }, '*'); return; }
@@ -695,9 +706,9 @@
     });
   })();
 </script>
-<script src="text-editor.js"></script>
-<script src="design-editor.js"></script>
-<script src="critique.js?v=3"></script>
+<script src="/HTML/text-editor.js"></script>
+<script src="/HTML/design-editor.js"></script>
+<script src="/HTML/critique.js?v=3"></script>
 
 <div class="map-dialog" id="map-dialog" role="dialog" aria-modal="true" aria-label="Service mapping" hidden>
   <div class="map-carousel">
@@ -705,25 +716,25 @@
       <figure class="map-slide">
         <div class="map-card">
           <div class="map-head"><p class="map-title">Co-Design Workshop</p><button type="button" class="map-close" aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="1.6" fill="none" stroke-linecap="round"/></svg></button></div>
-          <div class="map-frame"><img src="../Project%20EEZ/Media/Strip%201.png" alt="Co-Design Workshop"></div>
+          <div class="map-frame"><img src="/Project%20EEZ/Media/Strip%201.png" alt="Co-Design Workshop"></div>
         </div>
       </figure>
       <figure class="map-slide" hidden>
         <div class="map-card">
           <div class="map-head"><p class="map-title">Radical vs Practical</p><button type="button" class="map-close" aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="1.6" fill="none" stroke-linecap="round"/></svg></button></div>
-          <div class="map-frame"><img src="../Project%20EEZ/Media/Strip%202.png" alt="Radical vs Practical"></div>
+          <div class="map-frame"><img src="/Project%20EEZ/Media/Strip%202.png" alt="Radical vs Practical"></div>
         </div>
       </figure>
       <figure class="map-slide" hidden>
         <div class="map-card">
           <div class="map-head"><p class="map-title">Log Frame</p><button type="button" class="map-close" aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="1.6" fill="none" stroke-linecap="round"/></svg></button></div>
-          <div class="map-frame"><img src="../Project%20EEZ/Media/Strip%203.png" alt="Log Frame"></div>
+          <div class="map-frame"><img src="/Project%20EEZ/Media/Strip%203.png" alt="Log Frame"></div>
         </div>
       </figure>
       <figure class="map-slide" hidden>
         <div class="map-card">
           <div class="map-head"><p class="map-title">Whiteboarding</p><button type="button" class="map-close" aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="1.6" fill="none" stroke-linecap="round"/></svg></button></div>
-          <div class="map-frame"><img src="../Project%20EEZ/Media/Strip%204.png" alt="Whiteboarding"></div>
+          <div class="map-frame"><img src="/Project%20EEZ/Media/Strip%204.png" alt="Whiteboarding"></div>
         </div>
       </figure>
     <button type="button" class="map-nav next" aria-label="Next image"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M9 6l6 6-6 6" stroke="currentColor" stroke-width="1.6" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
@@ -779,109 +790,109 @@
       <figure class="map-slide">
         <div class="map-card">
           <div class="map-head"><p class="map-title">Pop-up Outcome: Emotions experienced through fraud cycle</p><button type="button" class="map-close" aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="1.6" fill="none" stroke-linecap="round"/></svg></button></div>
-          <div class="map-frame"><img src="../Project%20EEZ/Media/Gallery/Research%20Phase%2001_3.png" alt="Research Phase 01_3"></div>
+          <div class="map-frame"><img src="/Project%20EEZ/Media/Gallery/Research%20Phase%2001_3.png" alt="Research Phase 01_3"></div>
         </div>
       </figure>
       <figure class="map-slide" hidden>
         <div class="map-card">
           <div class="map-head"><p class="map-title">EEZ Learning: Phygital workshop with students at Parsons.</p><button type="button" class="map-close" aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="1.6" fill="none" stroke-linecap="round"/></svg></button></div>
-          <div class="map-frame"><img src="../Project%20EEZ/Media/Gallery/Research%20Phase%2002.png" alt="Research Phase 02"></div>
+          <div class="map-frame"><img src="/Project%20EEZ/Media/Gallery/Research%20Phase%2002.png" alt="Research Phase 02"></div>
         </div>
       </figure>
       <figure class="map-slide" hidden>
         <div class="map-card">
           <div class="map-head"><p class="map-title">EEZ Learning: Phygital Workshop 2, with undergrad students at Parsons.</p><button type="button" class="map-close" aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="1.6" fill="none" stroke-linecap="round"/></svg></button></div>
-          <div class="map-frame"><img src="../Project%20EEZ/Media/Gallery/Screenshot%202026-12-01%20at%2011.43.42%E2%80%AFAM.png" alt="Screenshot 2026-12-01 at 11.43.42 AM"></div>
+          <div class="map-frame"><img src="/Project%20EEZ/Media/Gallery/Screenshot%202026-12-01%20at%2011.43.42%E2%80%AFAM.png" alt="Screenshot 2026-12-01 at 11.43.42 AM"></div>
         </div>
       </figure>
       <figure class="map-slide" hidden>
         <div class="map-card">
           <div class="map-head"><p class="map-title">Stakeholder Mapping</p><button type="button" class="map-close" aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="1.6" fill="none" stroke-linecap="round"/></svg></button></div>
-          <div class="map-frame"><img src="../Project%20EEZ/Media/Gallery/Research%20Phase%2002_hero.png" alt="Research Phase 02_hero"></div>
+          <div class="map-frame"><img src="/Project%20EEZ/Media/Gallery/Research%20Phase%2002_hero.png" alt="Research Phase 02_hero"></div>
         </div>
       </figure>
       <figure class="map-slide" hidden>
         <div class="map-card">
           <div class="map-head"><p class="map-title">Survey Design, to gauge Financial Fraud Experiences.</p><button type="button" class="map-close" aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="1.6" fill="none" stroke-linecap="round"/></svg></button></div>
-          <div class="map-frame"><img src="../Project%20EEZ/Media/Gallery/Screenshot%202026-12-14%20at%2010.32.31%E2%80%AFAM.png" alt="Screenshot 2026-12-14 at 10.32.31 AM"></div>
+          <div class="map-frame"><img src="/Project%20EEZ/Media/Gallery/Screenshot%202026-12-14%20at%2010.32.31%E2%80%AFAM.png" alt="Screenshot 2026-12-14 at 10.32.31 AM"></div>
         </div>
       </figure>
       <figure class="map-slide" hidden>
         <div class="map-card">
           <div class="map-head"><p class="map-title">Outreach Messages</p><button type="button" class="map-close" aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="1.6" fill="none" stroke-linecap="round"/></svg></button></div>
-          <div class="map-frame"><img src="../Project%20EEZ/Media/Gallery/Screenshot%202026-12-14%20at%2010.33.07%E2%80%AFAM.png" alt="Screenshot 2026-12-14 at 10.33.07 AM"></div>
+          <div class="map-frame"><img src="/Project%20EEZ/Media/Gallery/Screenshot%202026-12-14%20at%2010.33.07%E2%80%AFAM.png" alt="Screenshot 2026-12-14 at 10.33.07 AM"></div>
         </div>
       </figure>
       <figure class="map-slide" hidden>
         <div class="map-card">
           <div class="map-head"><p class="map-title">Outreach Matrix</p><button type="button" class="map-close" aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="1.6" fill="none" stroke-linecap="round"/></svg></button></div>
-          <div class="map-frame"><img src="../Project%20EEZ/Media/Gallery/Screenshot%202026-12-14%20at%2010.33.26%E2%80%AFAM.png" alt="Screenshot 2026-12-14 at 10.33.26 AM"></div>
+          <div class="map-frame"><img src="/Project%20EEZ/Media/Gallery/Screenshot%202026-12-14%20at%2010.33.26%E2%80%AFAM.png" alt="Screenshot 2026-12-14 at 10.33.26 AM"></div>
         </div>
       </figure>
       <figure class="map-slide" hidden>
         <div class="map-card">
           <div class="map-head"><p class="map-title">Early Stakeholder Mapping</p><button type="button" class="map-close" aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="1.6" fill="none" stroke-linecap="round"/></svg></button></div>
-          <div class="map-frame"><img src="../Project%20EEZ/Media/Gallery/Screenshot%202026-12-14%20at%2010.33.41%E2%80%AFAM.png" alt="Screenshot 2026-12-14 at 10.33.41 AM"></div>
+          <div class="map-frame"><img src="/Project%20EEZ/Media/Gallery/Screenshot%202026-12-14%20at%2010.33.41%E2%80%AFAM.png" alt="Screenshot 2026-12-14 at 10.33.41 AM"></div>
         </div>
       </figure>
       <figure class="map-slide" hidden>
         <div class="map-card">
           <div class="map-head"><p class="map-title">Understanding audience response on Early branding</p><button type="button" class="map-close" aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="1.6" fill="none" stroke-linecap="round"/></svg></button></div>
-          <div class="map-frame"><img src="../Project%20EEZ/Media/Gallery/Screenshot%202026-12-14%20at%2010.33.59%E2%80%AFAM.png" alt="Screenshot 2026-12-14 at 10.33.59 AM"></div>
+          <div class="map-frame"><img src="/Project%20EEZ/Media/Gallery/Screenshot%202026-12-14%20at%2010.33.59%E2%80%AFAM.png" alt="Screenshot 2026-12-14 at 10.33.59 AM"></div>
         </div>
       </figure>
       <figure class="map-slide" hidden>
         <div class="map-card">
           <div class="map-head"><p class="map-title">Mapping Research Insights</p><button type="button" class="map-close" aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="1.6" fill="none" stroke-linecap="round"/></svg></button></div>
-          <div class="map-frame"><img src="../Project%20EEZ/Media/Gallery/Screenshot%202026-12-14%20at%2010.34.12%E2%80%AFAM.png" alt="Screenshot 2026-12-14 at 10.34.12 AM"></div>
+          <div class="map-frame"><img src="/Project%20EEZ/Media/Gallery/Screenshot%202026-12-14%20at%2010.34.12%E2%80%AFAM.png" alt="Screenshot 2026-12-14 at 10.34.12 AM"></div>
         </div>
       </figure>
       <figure class="map-slide" hidden>
         <div class="map-card">
           <div class="map-head"><p class="map-title">Mapping for Service Design</p><button type="button" class="map-close" aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="1.6" fill="none" stroke-linecap="round"/></svg></button></div>
-          <div class="map-frame"><img src="../Project%20EEZ/Media/Gallery/Screenshot%202026-12-14%20at%2010.34.39%E2%80%AFAM.png" alt="Screenshot 2026-12-14 at 10.34.39 AM"></div>
+          <div class="map-frame"><img src="/Project%20EEZ/Media/Gallery/Screenshot%202026-12-14%20at%2010.34.39%E2%80%AFAM.png" alt="Screenshot 2026-12-14 at 10.34.39 AM"></div>
         </div>
       </figure>
       <figure class="map-slide" hidden>
         <div class="map-card">
           <div class="map-head"><p class="map-title">Sense Making</p><button type="button" class="map-close" aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="1.6" fill="none" stroke-linecap="round"/></svg></button></div>
-          <div class="map-frame"><img src="../Project%20EEZ/Media/Gallery/Screenshot%202026-12-14%20at%2010.34.46%E2%80%AFAM.png" alt="Screenshot 2026-12-14 at 10.34.46 AM"></div>
+          <div class="map-frame"><img src="/Project%20EEZ/Media/Gallery/Screenshot%202026-12-14%20at%2010.34.46%E2%80%AFAM.png" alt="Screenshot 2026-12-14 at 10.34.46 AM"></div>
         </div>
       </figure>
       <figure class="map-slide" hidden>
         <div class="map-card">
           <div class="map-head"><p class="map-title">The early &#x27;What&#x27; &#x27;Why&#x27; and &#x27;How&#x27;</p><button type="button" class="map-close" aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="1.6" fill="none" stroke-linecap="round"/></svg></button></div>
-          <div class="map-frame"><img src="../Project%20EEZ/Media/Gallery/Screenshot%202026-12-14%20at%2010.35.11%E2%80%AFAM.png" alt="Screenshot 2026-12-14 at 10.35.11 AM"></div>
+          <div class="map-frame"><img src="/Project%20EEZ/Media/Gallery/Screenshot%202026-12-14%20at%2010.35.11%E2%80%AFAM.png" alt="Screenshot 2026-12-14 at 10.35.11 AM"></div>
         </div>
       </figure>
       <figure class="map-slide" hidden>
         <div class="map-card">
           <div class="map-head"><p class="map-title">Product and Brand Testing</p><button type="button" class="map-close" aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="1.6" fill="none" stroke-linecap="round"/></svg></button></div>
-          <div class="map-frame"><img src="../Project%20EEZ/case-study/assets/gallery/Testing%201.jpg" alt="Testing 1"></div>
+          <div class="map-frame"><img src="/Project%20EEZ/case-study/assets/gallery/Testing%201.jpg" alt="Testing 1"></div>
         </div>
       </figure>
       <figure class="map-slide" hidden>
         <div class="map-card">
           <div class="map-head"><p class="map-title">Learning Design Testing</p><button type="button" class="map-close" aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="1.6" fill="none" stroke-linecap="round"/></svg></button></div>
-          <div class="map-frame"><img src="../Project%20EEZ/Media/Gallery/Testing%203.png" alt="Testing 3"></div>
+          <div class="map-frame"><img src="/Project%20EEZ/Media/Gallery/Testing%203.png" alt="Testing 3"></div>
         </div>
       </figure>
       <figure class="map-slide" hidden>
         <div class="map-card">
           <div class="map-head"><p class="map-title">Phygital Workshop Cards</p><button type="button" class="map-close" aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="1.6" fill="none" stroke-linecap="round"/></svg></button></div>
-          <div class="map-frame"><img src="../Project%20EEZ/Media/Gallery/Testing%204.png" alt="Testing 4"></div>
+          <div class="map-frame"><img src="/Project%20EEZ/Media/Gallery/Testing%204.png" alt="Testing 4"></div>
         </div>
       </figure>
       <figure class="map-slide" hidden>
         <div class="map-card">
           <div class="map-head"><p class="map-title">Business Model Testing</p><button type="button" class="map-close" aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="1.6" fill="none" stroke-linecap="round"/></svg></button></div>
-          <div class="map-frame"><img src="../Project%20EEZ/Media/Gallery/Testing%205.png" alt="Testing 5"></div>
+          <div class="map-frame"><img src="/Project%20EEZ/Media/Gallery/Testing%205.png" alt="Testing 5"></div>
         </div>
       </figure>
       <figure class="map-slide" hidden>
         <div class="map-card">
           <div class="map-head"><p class="map-title">Phygital workshop feedback</p><button type="button" class="map-close" aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="1.6" fill="none" stroke-linecap="round"/></svg></button></div>
-          <div class="map-frame"><img src="../Project%20EEZ/case-study/assets/gallery/Testing%206.jpg" alt="Testing 6"></div>
+          <div class="map-frame"><img src="/Project%20EEZ/case-study/assets/gallery/Testing%206.jpg" alt="Testing 6"></div>
         </div>
       </figure>
     <button type="button" class="map-nav next" aria-label="Next image"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M9 6l6 6-6 6" stroke="currentColor" stroke-width="1.6" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
@@ -929,5 +940,5 @@
   show(0);
 })();
 </script>
-</body>
+</div></body>
 </html>

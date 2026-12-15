@@ -1232,7 +1232,7 @@
         if (frame.dataset.kind !== kind) {
           frame.dataset.kind = kind;
           frame.src = kind === "lamp" ? "../Play%20Cabo/camera-gate.html?v=3"
-            : (kind === "spatial" ? "project-spatial-design.html?embed=1&v=11" : kind === "carelink" ? "project-carelink.html?embed=1&v=10" : "project-eez.html?embed=1&v=171") + "&theme=" + encodeURIComponent(theme);
+            : (kind === "spatial" ? "project-spatial-design.html?embed=1&v=25" : kind === "carelink" ? "project-carelink.html?embed=1&v=11" : "project-eez.html?embed=1&v=172") + "&theme=" + encodeURIComponent(theme);
         }
         // each time the case study opens it starts at its top, level with the info bar
         try { frame.contentWindow.scrollTo(0, 0); } catch (err) { /* not loaded yet */ }
@@ -1274,6 +1274,8 @@
       }
       navWork.addEventListener("click", function (e) { showView("work", e); });
       navPlay.addEventListener("click", function (e) { showView("play", e); });
+      // Play.html (index.html?section=play) opens the home page with the Play section showing
+      if (new URLSearchParams(location.search).get("section") === "play") showView("play");
       window.addEventListener("message", function (e) { if (e.data && e.data.type === "close-case") closeCase(); });
       window.addEventListener("keydown", function (e) { if (e.key === "Escape" && page.classList.contains("case-open")) closeCase(); });
     })();
@@ -2186,6 +2188,11 @@ window.addEventListener("pointermove", function (e) {
         layout();
         if (state === STATE_PLAY) fitPlayground();
       });
+      // Interact.html (index.html?play=1) opens the home page with the game already on: a ball is launched from the middle of the left panel
+      if (new URLSearchParams(location.search).get("play") === "1") {
+        var pr = panel.getBoundingClientRect();
+        startPlay(pr.left + pr.width / 2, pr.top + pr.height / 2, 520, -180);
+      }
       requestAnimationFrame(frame);
     })();
   </script>
