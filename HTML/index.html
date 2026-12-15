@@ -1237,6 +1237,7 @@
         // each time the case study opens it starts at its top, level with the info bar
         try { frame.contentWindow.scrollTo(0, 0); } catch (err) { /* not loaded yet */ }
         page.classList.add("case-open");
+        if (window.hideCaseCursor) window.hideCaseCursor();
         fitCase();
         sizeFrame();
       }
@@ -2227,6 +2228,8 @@ window.addEventListener("pointermove", function (e) {
     document.documentElement.addEventListener("pointerleave", function () { last = null; update(); });
     // a scroll moves the windows under a pointer that has not moved, so the label is checked again
     window.addEventListener("scroll", update, { capture: true, passive: true });
+    // a case study takes the pointer into its frame, where this page gets no pointer moves: the label is hidden until the pointer returns here
+    window.hideCaseCursor = function () { last = null; update(); };
   })();
 </script>
 <script>
