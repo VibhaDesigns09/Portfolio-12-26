@@ -459,8 +459,11 @@
       group.forEach(function (el) { el.style.top = ''; });
       land.style.minHeight = '0px';
       var z = zoom();
-      land.style.minHeight = Math.max(0, (window.innerHeight - land.getBoundingClientRect().top) / z) + 'px';
-      var shift = (window.innerHeight - 75) - img.getBoundingClientRect().bottom;   // 75px (screen) above the bottom of the screen
+      // in the home page's frame the design is one fixed size, scaled by --fit, so the picture sits in the same place at any window size
+      var embedded = document.documentElement.classList.contains('embedded');
+      if (!embedded) land.style.minHeight = Math.max(0, (window.innerHeight - land.getBoundingClientRect().top) / z) + 'px';
+      var target = embedded ? 642.7 * z : window.innerHeight - 75;   // 75px (screen) above the bottom of the screen; in the frame, 642.7px of the design
+      var shift = target - img.getBoundingClientRect().bottom;
       group.forEach(function (el) {
         var base = parseFloat(getComputedStyle(el).top) || 0;
         el.style.top = (base + shift / z) + 'px';
