@@ -21,11 +21,11 @@
     },
     {
       "source": "/CareLink.html",
-      "destination": "/index.html"
+      "destination": "/HTML/project-carelink.html"
     },
     {
       "source": "/SpatialDesign.html",
-      "destination": "/index.html"
+      "destination": "/HTML/project-spatial-design.html"
     },
     {
       "source": "/Play/Cabo.html",

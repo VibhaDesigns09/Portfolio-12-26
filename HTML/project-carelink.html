@@ -9,9 +9,8 @@
 <link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@200;300;400;450;600&amp;display=swap" rel="stylesheet"/>
 <script>
-  // The case study is a branch of the home page: opened on its own, it goes to the home page with the case open
-  if (!new URLSearchParams(location.search).get('embed')) location.replace('/CareLink.html');
-  else {
+  // Opened on its own, the case study is the whole page. In the home page's panel it is embedded and scaled to the panel.
+  if (new URLSearchParams(location.search).get('embed')) {
     document.documentElement.className += ' embedded';
     // scale to fit: the page is drawn at the side panel's width (813px); --fit zooms it to the window width
     // the page is drawn at 813px wide and 711.1px tall below the info bar; one scale fits both, so the layout never changes
