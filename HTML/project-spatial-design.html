@@ -14,7 +14,8 @@
   else {
     document.documentElement.className += ' embedded';
     // scale to fit: the page is drawn at the side panel's width (813px); --fit zooms it to the window width
-    var fitPage = function () { document.documentElement.style.setProperty('--fit', (window.innerWidth / 813).toFixed(4)); var zoomNow = window.innerWidth >= 720 ? window.innerWidth / 813 : 1; document.documentElement.style.setProperty('--frame-css', (window.innerHeight / zoomNow).toFixed(2) + 'px'); };
+    // the design is 813px wide and 735.3px tall below the info bar; one scale fits both, so the layout never changes
+    var fitPage = function () { document.documentElement.style.setProperty('--fit', Math.min(window.innerWidth / 813, window.innerHeight / 735.3).toFixed(4)); };
     fitPage(); window.addEventListener('resize', fitPage);
   }
 </script>
@@ -134,7 +135,7 @@
     html.embedded .topbar { display: none; }
     /* scale to fit: the whole page is drawn at 813px and zoomed to the window width, so gutters, borders, radii and text all scale together */
     /* the hidden top bar leaves space above the first title; pull the page up so the title starts at the top of the window */
-    html.embedded .page { width: 813px; zoom: var(--fit, 1); padding-top: 0; margin-top: -53.5px; }
+    html.embedded .page { width: 813px; zoom: var(--fit, 1); padding-top: 0; margin-top: -53.5px; margin-left: auto; margin-right: auto; }
 
     /* top nav: the homepage nav bar */
     /* nav colour locked to the home page (its charcoal, #222428) */
@@ -235,7 +236,6 @@
 
     /* small screens: boxes stack in reading order, no clamping */
     @media (max-width: 719px) {
-      html.embedded .page { width: auto; zoom: 1; }
       .page { display: block; padding: 0 var(--gutter); }
       .landing { padding: 0; }
       .side { display: none; }
@@ -296,9 +296,8 @@
     /* ---- Project Spatial Design case study: title, subheading, carousel, meta, rule, buttons ---- */
     .akda-page { --pt: calc(100cqw / 107.6); position: relative; display: flex; flex-direction: column; box-sizing: border-box; padding-top: calc(13.072 * var(--pt)); }
     .akda-foot { margin-top: auto; }
-    /* Inside the home page's window the case page is exactly the window's height, so the buttons below the carousel always show.
-       The page is zoomed by --fit and starts 53.5px above the window, so its height adds that back. */
-    html.embedded .akda-page { height: calc(var(--frame-css, 100vh) + 53.5px); }
+    /* Inside the home page's window the case page is its design size (813 x 788.8px, starting 53.5px above the window), scaled as one piece by --fit */
+    html.embedded .akda-page { height: 788.8px; }
     /* the case page never scrolls: it is exactly the height of the window, and its carousel scrolls sideways only */
     html, body { overflow: hidden; }
     .akda-title { width: 72.9%; font-size: calc(3.457 * var(--pt)); font-weight: 600; line-height: calc(4.1052 * var(--pt)); letter-spacing: -0.01em; color: var(--ink); }
