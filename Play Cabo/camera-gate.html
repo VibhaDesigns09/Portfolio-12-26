@@ -38,6 +38,17 @@
   <script>
     var LAMP = "https://vibhadesigns09.github.io/touch-lamp/";
     var go = document.getElementById("go"), error = document.getElementById("error");
+    // The hand-tracking library and its model are large, so start downloading them now, while the visitor reads this page.
+    // The lamp asks for the same addresses later and the browser's cache serves them, so the lamp starts without the wait.
+    [
+      "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/vision_bundle.mjs",
+      "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/wasm/vision_wasm_internal.js",
+      "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/wasm/vision_wasm_internal.wasm",
+      "https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task"
+    ].forEach(function (url) {
+      // read the whole response, so the browser keeps the file in its cache
+      fetch(url, { mode: "cors" }).then(function (r) { return r.blob(); }).catch(function () {});
+    });
     go.addEventListener("click", function () {
       go.disabled = true;
       error.classList.remove("on");
