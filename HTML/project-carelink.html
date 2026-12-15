@@ -462,6 +462,7 @@
       // in the home page's frame the design is one fixed size, scaled by --fit, so the picture sits in the same place at any window size
       var embedded = document.documentElement.classList.contains('embedded');
       if (!embedded) land.style.minHeight = Math.max(0, (window.innerHeight - land.getBoundingClientRect().top) / z) + 'px';
+      else land.style.minHeight = '764.6px';   // the design's first screen: 711.1px below the info bar, plus the 53.5px above it
       var target = embedded ? 642.7 * z : window.innerHeight - 75;   // 75px (screen) above the bottom of the screen; in the frame, 642.7px of the design
       var shift = target - img.getBoundingClientRect().bottom;
       group.forEach(function (el) {
