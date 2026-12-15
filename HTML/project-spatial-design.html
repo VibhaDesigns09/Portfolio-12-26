@@ -15,6 +15,7 @@
     document.documentElement.className += ' embedded';
     // scale to fit: the page is drawn at the side panel's width (813px); --fit zooms it to the window width
     // the design is 813px wide and 735.3px tall below the info bar; one scale fits both, so the layout never changes
+    // the page is drawn at 813px wide and 735.3px tall below the info bar; one scale fits both, so the layout never changes
     var fitPage = function () { document.documentElement.style.setProperty('--fit', Math.min(window.innerWidth / 813, window.innerHeight / 735.3).toFixed(4)); };
     fitPage(); window.addEventListener('resize', fitPage);
   }
@@ -236,18 +237,18 @@
 
     /* small screens: boxes stack in reading order, no clamping */
     @media (max-width: 719px) {
-      .page { display: block; padding: 0 var(--gutter); }
-      .landing { padding: 0; }
-      .side { display: none; }
-      .content { padding: 0; }
-      .land, .canvas { height: auto !important; display: flex; flex-direction: column; gap: 14px; }
-      .b, .land .b { position: relative !important; left: auto !important; top: auto !important; width: 100% !important; height: auto !important; min-height: 40px; }
-      .b.img { height: 240px !important; }
-      .b.bare, .b.label, .b.sub, .b.cap { height: auto !important; }
-      .fit, .sub-one { display: block !important; -webkit-line-clamp: none !important; white-space: normal !important; }
-      .b.card .dataslot, .b.card .detail, .b.card .detailbg, .b.card .card-title, .b.card .card-body { position: relative !important; left: auto !important; top: auto !important; width: 100% !important; height: auto !important; }
-      .b.card .detailbg { display: none; }
-      .gap-chart, .gap-brackets { display: none; }
+      html:not(.embedded) .page { display: block; padding: 0 var(--gutter); }
+      html:not(.embedded) .landing { padding: 0; }
+      html:not(.embedded) .side { display: none; }
+      html:not(.embedded) .content { padding: 0; }
+      html:not(.embedded) .land, html:not(.embedded) .canvas { height: auto !important; display: flex; flex-direction: column; gap: 14px; }
+      html:not(.embedded) .b, html:not(.embedded) .land .b { position: relative !important; left: auto !important; top: auto !important; width: 100% !important; height: auto !important; min-height: 40px; }
+      html:not(.embedded) .b.img { height: 240px !important; }
+      html:not(.embedded) .b.bare, html:not(.embedded) .b.label, html:not(.embedded) .b.sub, html:not(.embedded) .b.cap { height: auto !important; }
+      html:not(.embedded) .fit, html:not(.embedded) .sub-one { display: block !important; -webkit-line-clamp: none !important; white-space: normal !important; }
+      html:not(.embedded) .b.card .dataslot, html:not(.embedded) .b.card .detail, html:not(.embedded) .b.card .detailbg, html:not(.embedded) .b.card .card-title, html:not(.embedded) .b.card .card-body { position: relative !important; left: auto !important; top: auto !important; width: 100% !important; height: auto !important; }
+      html:not(.embedded) .b.card .detailbg { display: none; }
+      html:not(.embedded) .gap-chart, html:not(.embedded) .gap-brackets { display: none; }
     }
     /* ---- dark mode: follows the home page's Dark / Light setting (data-theme on <html>) ---- */
     html[data-theme="dark"] {
