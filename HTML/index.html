@@ -1,0 +1,2590 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>White Grid</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@300;400;500&family=Inter:wght@500;600&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      /* Colour */
+      --charcoal: #222428;
+      --charcoal-surface: #2e3138;   /* charcoal surface, one shade lighter */
+      --white: #ffffff;
+      --white-surface: #f2f3f5;      /* white-side surface, one step toward grey */
+      --highlight: #0066cc;
+      --line-grey: #8c8f94;          /* outlines: visible on both white and charcoal */
+
+      /* Mode colours. Dark mode is the default; light mode follows the system's light setting */
+      --panel-left: var(--charcoal);
+      --panel-left-ink: var(--white);
+      --panel-right: #1f1f1f;
+      --ink: var(--white);
+      --surface-a: #2c2c2c;
+      --surface-b: #2d2d2d;
+      --chip-bg: #414141;
+      --chip-ink: var(--white);
+
+      /* Spacing */
+      --gutter: 32px;
+      --bar-h: 24px;
+      --bar-top: 8px;             /* the space from the top of the page to the bars */
+
+      /* Type */
+      --font-title: "Inter", system-ui, sans-serif;
+      --font-body: "IBM Plex Mono", ui-monospace, monospace;
+
+      /* 7-part vertical grid unit */
+      --part: calc(100% / 7);
+    }
+
+    /* Light mode: white left panel, light grey right panel, charcoal text.
+       It follows the system setting unless a mode is picked with the Dark / Light toggle */
+    @media (prefers-color-scheme: light) {
+      :root:not([data-theme]) {
+        --panel-left: #ffffff;
+        --panel-left-ink: var(--charcoal);
+        --panel-right: #F8F8F8;
+        --ink: var(--charcoal);
+        --surface-a: #fafafa;
+        --surface-b: #ffffff;
+        --chip-bg: var(--charcoal);
+        --chip-ink: var(--white);
+      }
+    }
+
+    :root[data-theme="light"] {
+      --panel-left: #ffffff;
+      --panel-left-ink: var(--charcoal);
+      --panel-right: #F8F8F8;
+      --ink: var(--charcoal);
+      --surface-a: #fafafa;
+      --surface-b: #ffffff;
+      --chip-bg: var(--charcoal);
+      --chip-ink: var(--white);
+    }
+
+    * { box-sizing: border-box; }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      background: var(--panel-right);
+      height: 100%;
+    }
+
+    /* ---------- Page: 7 vertical parts, fills the viewport ---------- */
+    .page {
+      position: relative;
+      display: grid;
+      grid-template-columns: repeat(7, 1fr);
+      grid-template-rows: minmax(0, 1fr);
+      height: 100vh;
+      background: var(--panel-right);
+      color: var(--ink);
+      font-family: var(--font-body);
+    }
+
+    /* Left 2 parts: charcoal, full bleed */
+    .panel-dark {
+      grid-column: 1 / span 2;
+      background: var(--panel-left);
+      color: var(--panel-left-ink);
+      padding: calc(var(--bar-top) + var(--bar-h) + var(--gutter)) var(--gutter) var(--gutter);
+      display: flex;
+      flex-direction: column;
+      gap: var(--gutter);
+      overflow: hidden;
+    }
+
+    /* Right 5 parts: white, inside the gutter. This panel scrolls. */
+    .panel-light {
+      grid-column: 3 / span 5;
+      background: var(--panel-right);
+      /* the scrolling area starts level with the info bar's top: the nav bar above it stays still and content never passes that line */
+      margin-top: calc(var(--bar-top) + var(--bar-h) + 24px);
+      padding: 0 var(--gutter) var(--gutter);
+      display: flex;
+      flex-direction: column;
+      gap: var(--gutter);
+      overflow-y: auto;
+      min-height: 0;
+      /* no bounce past the top: the content stops at the info bar's top edge */
+      overscroll-behavior-y: none;
+    }
+
+    .panel-light > * { flex-shrink: 0; }
+
+    /* ---------- Bars (24px high, no outline, no fill) ---------- */
+    .bar {
+      position: absolute;
+      top: var(--bar-top);
+      height: var(--bar-h);
+      background: transparent;
+      border: 0;
+      border-radius: 6px;
+      display: flex;
+      align-items: center;
+      padding: 0;
+      font-family: var(--font-body);
+      font-size: 12px;
+      line-height: 1;
+      white-space: nowrap;
+      overflow: hidden;
+    }
+
+    .demographics-bar { color: var(--panel-left-ink); }
+    .info-place { display: inline-flex; align-items: center; gap: 8px; }
+    .nav-bar { color: var(--ink); padding: 0; }
+
+    /* Left bar: the place on the left and the time on the right */
+    .demographics-bar {
+      left: var(--gutter);
+      width: calc(var(--part) * 2 - var(--gutter) * 2);
+      justify-content: space-between;
+      overflow: visible;
+    }
+
+    /* Resume sits in the nav with a download arrow, in the same grey as Play and Connect */
+    .nav-links a.resume-nav { gap: 6px; }
+
+    .nav-links a.resume-nav svg {
+      width: 12px;
+      height: 12px;
+      fill: none;
+      stroke: currentColor;
+      stroke-width: 2;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
+
+    /* Right bar: sidebar toggle, then Work, Play and Connect; Chat sits at the top right */
+    .nav-bar {
+      left: calc(var(--part) * 2 + var(--gutter) - 3.75px);   /* starts just outside the margin so the icon is not clipped */
+      right: var(--gutter);
+      justify-content: flex-start;
+      gap: 12px;
+      padding: 0;
+      overflow: visible;   /* lets the sidebar button's hover square show past the bar's edge */
+    }
+
+    /* Hover: a soft rounded square sits behind the icon, as in the reference recording. The icon does not change. */
+    .theme-icon, .project-play, .status .chat-btn-status, .sidebar-toggle { position: relative; isolation: isolate; }
+    .theme-icon::before, .project-play::before, .status .chat-btn-status::before, .sidebar-toggle::before {
+      content: "";
+      position: absolute;
+      inset: -5px;
+      z-index: -1;
+      border-radius: 6px;
+      background: color-mix(in srgb, var(--ink) 12%, transparent);
+      opacity: 0;
+      transition: opacity .15s ease;
+      pointer-events: none;
+    }
+    .theme-icon:hover::before, .project-play:hover::before, .status .chat-btn-status:hover::before, .sidebar-toggle:hover::before { opacity: 1; }
+
+    .sidebar-toggle {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 18px;
+      height: 18px;
+      padding: 0;
+      border: 0;
+      background: none;
+      color: inherit;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+
+    .sidebar-toggle svg {
+      width: 14px;
+      height: 14px;
+      fill: none;
+      stroke: currentColor;
+      stroke-width: 2;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
+
+    .nav-links {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    /* Play sits in a lighter shade; the current section is highlighted */
+    .nav-links a {
+      display: inline-flex;
+      align-items: center;
+      height: 18px;
+      padding: 0 6px;
+      border-radius: 4px;
+      color: var(--line-grey);
+      text-decoration: none;
+    }
+
+    .nav-links a:hover { color: var(--ink); }
+
+    /* Hover: the same soft rounded square as the icon buttons, behind the text */
+    .nav-links a { position: relative; isolation: isolate; }
+    .nav-links a::before {
+      content: "";
+      position: absolute;
+      inset: -4px;
+      z-index: -1;
+      border-radius: 6px;
+      background: color-mix(in srgb, var(--ink) 12%, transparent);
+      opacity: 0;
+      transition: opacity .15s ease;
+      pointer-events: none;
+    }
+    .nav-links a:hover::before { opacity: 1; }
+    .nav-links a.is-active::before { display: none; }
+    /* Resume opens a file, so only its text highlights on hover; no square */
+    .nav-links a.resume-nav::before { display: none; }
+
+    .nav-links a.is-active,
+    .nav-links a.is-active:hover {
+      background: var(--chip-bg);
+      color: var(--chip-ink);
+    }
+
+    .chat-btn {
+      margin-left: auto;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      height: 18px;
+      padding: 0 8px;
+      border-radius: 4px;
+      background: transparent;
+      border: 1pt solid var(--line-grey);
+      color: var(--ink);
+      text-decoration: none;
+    }
+
+    .chat-btn svg { width: 12px; height: 12px; }
+
+    /* Sidebar collapsed: the left panel steps away and the right side takes the full width */
+    .page.sidebar-collapsed .panel-dark,
+    .page.sidebar-collapsed .demographics-bar { display: none; }
+    .page.sidebar-collapsed .panel-light { grid-column: 1 / span 7; }
+    .page.sidebar-collapsed .nav-bar { left: calc(var(--gutter) - 3.75px); }
+
+    /* Project EEZ opens in the right side of this page. The sidebar and the top nav stay as they are. */
+    /* Project EEZ opens below the project window. The window, the nav bar and the sidebar stay as they are;
+       the blocks below the window are replaced by the case study, which keeps the panel's 32px margins. */
+    /* The case study's PI bar joins the bottom of the project video, so the panel's gap above the frame is taken back */
+    .case-frame { display: none; flex: 0 0 auto; width: 100%; height: 100vh; margin-top: calc(var(--gutter) * -1); border: 0; background: var(--panel-right); }
+    .page.case-open .case-frame { display: block; }
+    /* The case study starts level with the top of the left panel's info bar (56px) and scrolls inside its own window */
+    .page.case-open .case-frame { margin-top: var(--cf-mt, 0px) !important; margin-left: var(--cf-ml, 0px) !important; width: var(--cf-w, 100%) !important; height: calc(100vh - var(--cf-top, 56px)) !important; }
+    .page.case-open section.panel-light { overflow: hidden; }
+    .page.case-open .below-hero { display: none; }
+
+    /* ---------- Surfaces ---------- */
+    .block {
+      padding: var(--gutter);
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    /* Project window: outline from the top of the grey Type scale block to the bottom of the colour swatches */
+    .project-window {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      gap: var(--gutter);
+    }
+
+    .project-window::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      border: 1pt solid var(--line-grey);
+      border-radius: 6px;   /* the project window's corners match the bars */
+      pointer-events: none;
+    }
+
+    .window-colour { padding-bottom: 0; }
+
+    /* Project EEZ: the first window links to the project and shows its hero video */
+    .project-eez { color: inherit; text-decoration: none; }
+    /* The video fills the frame. The hidden blocks only size the frame, so it keeps its original size. */
+    .project-sizer { visibility: hidden; }
+    .project-eez .project-video, .project-akda .project-video, .play-window .project-video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; border-radius: 6px; }
+    /* CareLink: cover fit, left edge pinned to the window, so any crop falls on the right */
+    .project-carelink .project-video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: left center; border-radius: 6px; }
+
+    /* Both project windows share one proportion (the EEZ window's, 945 x 395), so they are the same height.
+       The Project Spatial Design hero fills its window and is cropped to it. */
+    .project-eez, .project-akda, .project-carelink { aspect-ratio: 945 / 395.3; }
+    .project-akda .project-image, .project-carelink .project-image { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: center 30%; border-radius: 6px; }
+    .project-hit { position: absolute; inset: 0; z-index: 0; }
+    /* Over a project window the native cursor is replaced by an open-link arrow with "See Case Study" */
+    .project-window, .project-window .project-hit { cursor: none; }
+    .project-window .project-play { cursor: pointer; }
+    /* Clicks on the bar's label go through to the link, so the whole window opens the case study. The play button still works. */
+    .project-bar { pointer-events: none; }
+    .project-bar .project-play { pointer-events: auto; }
+    /* the case study view has no play/pause control on the video pill */
+    .page.case-open .project-play { display: none; }
+    /* with the case study open, the home video window above it is gone; the case study takes its place */
+    .page.case-open .project-window.project-eez { display: none; }
+    /* Projects: two columns of cards, each a thumbnail with its title, tags, description and outcome (as in the reference) */
+    .panel-light { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; }
+    .project-card { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+    /* with a case study open, the case study takes the whole panel and the cards give way */
+    .page.case-open .project-card { display: none; }
+    /* Play: its cards take the place of the Work cards, in the same two-column grid */
+    .play-card { display: none; }
+    .page.play-open .project-card:not(.play-card) { display: none; }
+    .page.play-open .play-card { display: flex; }
+    .play-window { aspect-ratio: 945 / 395.3; }
+    .page.case-open .play-card { display: none; }
+    .play-window .project-image { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: center 20%; border-radius: 6px; }
+    .page.case-open .case-frame { grid-column: 1 / -1; }
+    /* Project info: under each window, the title, tags, a short description and the outcome, as in the reference */
+    .project-info {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      font-family: Inter, system-ui, -apple-system, sans-serif;
+      color: var(--ink);
+    }
+    .project-info .project-title { margin: 0; font-size: 20px; font-weight: 500; line-height: 1.2; }
+    .project-tags { display: flex; flex-wrap: wrap; gap: 8px; }
+    .project-tags .chip {
+      --c: #3b82f6;
+      display: inline-block;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 13px;
+      line-height: 1.4;
+      color: var(--c);
+      background: color-mix(in srgb, var(--c) 14%, transparent);
+    }
+    .project-tags .chip.c-blue { --c: #2563eb; }
+    .project-tags .chip.c-violet { --c: #7c3aed; }
+    .project-tags .chip.c-green { --c: #15803d; }
+    .project-tags .chip.c-grey { --c: #6b7280; }
+    .project-info .project-desc { margin: 0; font-size: 16px; line-height: 1.45; color: color-mix(in srgb, var(--ink) 55%, transparent); }
+    .project-info .project-result { margin: 0; font-size: 16px; line-height: 1.45; font-weight: 500; color: var(--ink); }
+    /* with a case study open, the windows and their text give way to it */
+    .page.case-open .project-info { display: none; }
+    .case-cursor {
+      position: fixed;
+      left: 0;
+      top: 0;
+      z-index: 9999;
+      display: none;
+      align-items: center;
+      gap: 6px;
+      height: var(--bar-h);
+      padding: 0 10px;
+      background: #ffffff;
+      border: 1pt solid var(--line-grey);   /* keeps the label visible on the white panel too */
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.12);
+      border-radius: 6px;
+      color: var(--charcoal);
+      font-family: var(--font-body);
+      font-size: 12px;
+      line-height: 1;
+      white-space: nowrap;
+      pointer-events: none;
+    }
+    .case-cursor.on { display: inline-flex; }
+    /* The contact links must not start a native drag: that would cancel a pull on the left panel */
+    .panel-dark a { -webkit-user-drag: none; }
+    .case-cursor svg { width: 10px; height: 10px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+    /* Bar in the bottom-left corner: the same height as the other bars, white, 6px radius */
+    .project-bar {
+      position: absolute;
+      left: 8px;
+      bottom: 8px;
+      z-index: 2;
+      height: 28px;   /* the play button's hover square: 18px button plus 5px each side */
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 0 10px 0 4px;
+      background: rgba(255, 255, 255, 0.3);   /* white at 70% transparency */
+      border-radius: 6px;
+      font-family: var(--font-body);
+      font-size: 12px;
+      line-height: 1;
+      color: var(--charcoal);
+      white-space: nowrap;
+    }
+    .project-play {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 18px;
+      height: 18px;
+      padding: 0;
+      border: 0;   /* no outline, like the sidebar button */
+      background: none;
+      color: inherit;
+      cursor: pointer;
+    }
+    .project-play svg { display: block; width: 14px; height: 14px; fill: currentColor; }
+    /* On hover the bar goes fully white */
+    .project-bar:hover { background: #ffffff; }
+
+    /* ---------- Left panel: rubber-band strings and the slingshot game ---------- */
+    .panel-dark { position: relative; }
+    .bar { z-index: 2; }
+    .panel-dark > .intro,
+    .panel-dark > .contact,
+    .panel-dark > .status { position: relative; z-index: 1; }
+
+    .strings {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 0;
+      pointer-events: none;
+    }
+
+    .strings-prompt {
+      position: absolute;
+      left: 0;
+      top: 0;
+      margin: 0;
+      white-space: nowrap;
+      text-align: left;
+      font-family: var(--font-body);
+      font-size: 12px;
+      letter-spacing: 0.04em;
+      color: var(--panel-left-ink);
+      opacity: 0;
+      transition: opacity 400ms ease;
+      pointer-events: none;
+      z-index: 1;
+    }
+
+    .strings-prompt.on {
+      opacity: 1;
+      animation: prompt-pulse 1.6s ease-in-out infinite;
+    }
+
+    @keyframes prompt-pulse {
+      0%, 100% { opacity: 0.45; }
+      50%      { opacity: 1; }
+    }
+
+    /* Playground: the whole page turns charcoal black; the right edge is the wall */
+    .playground {
+      position: fixed;
+      inset: 0;
+      z-index: 100;
+      background: #141518;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 500ms ease;
+    }
+
+    .playground.on {
+      opacity: 1;
+      pointer-events: auto;
+    }
+    .playground.on, .playground.on * { cursor: none !important; }
+
+    /* The cursor stays the ball over the dialog: a small dot that follows the pointer above the buttons */
+    .pg-ball {
+      position: fixed;
+      left: 0;
+      top: 0;
+      width: 20px;
+      height: 20px;
+      margin: -10px 0 0 -10px;
+      border-radius: 50%;
+      background: var(--pg-ink);
+      pointer-events: none;
+      display: none;
+      z-index: 2;
+    }
+    .playground.dialog-up .pg-ball { display: block; }
+
+    .playground canvas {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
+    .hud {
+      position: absolute;
+      left: 32px;
+      right: 32px;
+      top: 32px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-family: var(--font-body);
+      font-size: 12px;
+      color: var(--white);
+      pointer-events: none;
+    }
+
+    .hud-msg {
+      position: fixed;
+      left: 50%;
+      bottom: 32px;
+      transform: translateX(-50%);
+      white-space: nowrap;
+      opacity: 0.8;
+    }
+
+    .dialog {
+      position: absolute;
+      left: 50%;
+      top: 50%;
+      transform: translate(-50%, -50%);
+      background: var(--charcoal);
+      border: 1pt solid var(--line-grey);
+      padding: 24px 32px;
+      text-align: center;
+      color: var(--white);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 300ms ease;
+    }
+
+    .dialog.on { opacity: 1; }
+
+    .dialog-title { font-family: var(--font-title); font-weight: 600; font-size: 18px; margin: 0 0 8px; }
+
+    /* ---------- Left panel content (no fills) ---------- */
+    /* A double-height bar: the right panel fill with a grey boundary */
+    .info-bar {
+      margin-top: calc(var(--bar-top) * -1);   /* its top line sits level with the project window's top line */
+      height: calc(var(--bar-h) * 2);
+      background: var(--panel-right);
+      border: 1pt solid var(--line-grey);
+      border-radius: 6px;
+      display: flex;
+      align-items: center;
+      padding: 0 12px;
+      font-family: var(--font-body);
+      font-size: 18px;   /* the same height as the subheading */
+      line-height: 1.35;
+      color: var(--ink);
+      overflow: hidden;
+    }
+    .info-type::after {
+      content: "";
+      display: inline-block;
+      width: 1px;
+      height: 14px;
+      margin-inline-start: 2px;
+      vertical-align: -3px;
+      background: currentColor;
+      animation: type-caret 1s steps(1) infinite;
+    }
+    @keyframes type-caret { 50% { opacity: 0; } }
+
+    .intro {
+      display: flex;
+      flex-direction: column;
+      gap: 32px;   /* matches the space between the info bar and the title */
+    }
+
+    /* Bio description: IBM Plex Mono Light */
+    .intro .t-body-12 { font-weight: 300; }
+    .intro .bio { margin-top: var(--bar-top); }   /* keeps the text where it was, below the bar */
+    /* The second line sits in the same grey as the nav bar text */
+    /* The lead line follows the theme: white in dark mode, black in light mode */
+    .panel-dark .intro .bio { color: var(--panel-left-ink); font-weight: 400; }
+    /* The second line matches the lead line's size and spacing, in light weight and grey */
+    .panel-dark .intro .description { color: var(--line-grey); font-weight: 300; }
+
+    /* The three links: text, each with an arrow that opens in a new tab */
+    .contact {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 10px;
+    }
+
+    .contact-link {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-family: var(--font-body);
+      font-size: 12px;
+      line-height: 1;
+      color: var(--line-grey);
+      text-decoration: none;
+    }
+
+    .contact-link .num { margin-right: 8px; }
+
+    .contact-link svg {
+      display: block;
+      width: 12px;
+      height: 12px;
+      fill: none;
+      stroke: currentColor;
+      stroke-width: 2;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
+
+    /* Hover: black on the light panel (the panel's ink; white on the dark one, so it stays readable) */
+    .contact-link:hover { color: var(--panel-left-ink); }
+
+    /* Round button on the top bar: a moon in dark mode, a sun in light mode */
+    .theme-icon {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 18px;
+      height: 18px;
+      padding: 0;
+      border: 0;
+      background: none;
+      color: inherit;
+      cursor: pointer;
+    }
+    .theme-icon svg { display: block; width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+
+    .status {
+      margin-top: auto;
+      display: flex;
+      flex-wrap: nowrap;   /* Chat and the email share one row */
+      align-items: center;
+      gap: 8px;
+      font-family: var(--font-body);
+      font-size: 12px;
+      line-height: 1.4;
+      color: var(--panel-left-ink);
+    }
+
+    .status .sep { opacity: 0.6; }
+
+    /* Email: sits under the Chat icon in the bottom row, as plain text. Hovering only changes the cursor to a copy icon. */
+    .email-btn {
+      align-items: center;
+      height: 18px;
+      padding: 0;
+      position: relative;  /* the clickable area is measured from the address, not the bottom row */
+      display: flex;
+      flex: 1 1 auto;      /* takes the rest of the row, so the address sits on the right edge, level with the chat icon */
+      justify-content: flex-end;
+      margin: 0;
+      font-size: 11px;     /* the address fits beside the chat icon in the sidebar width */
+      background: none;
+      border: 0;
+      color: inherit;
+      font-family: inherit;
+      white-space: nowrap;
+      cursor: copy;
+      cursor: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%23222428' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='9' y='9' width='12' height='12' rx='2' fill='%23ffffff'/%3E%3Cpath d='M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1'/%3E%3C/svg%3E") 7 7, copy;
+    }
+    .panel-dark.chatting .email-btn { display: none; }
+    /* Bottom row: the Chat button, on the left, styled like the moon/sun button: a round outline with the bubble inside */
+    .status .chat-btn-status {
+      margin-left: 0;
+      width: 18px;
+      height: 18px;
+      padding: 0;
+      gap: 0;
+      justify-content: center;
+      border: 0;
+      color: inherit;
+    }
+    /* Chat: the Chat button opens into a text box, and the left panel takes the form of a chat box in the same margins */
+    .chat-box { display: none; }
+    .panel-dark.chatting .chat-box {
+      position: absolute;
+      left: var(--gutter);
+      right: var(--gutter);
+      top: calc(var(--bar-top) + var(--bar-h) + 24px);
+      bottom: var(--gutter);
+      z-index: 3;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      padding: 16px;
+      background: var(--panel-right);
+      border: 1pt solid var(--line-grey);
+      border-radius: 6px;
+      font-family: var(--font-body);
+      font-size: 12px;
+      line-height: 1.5;
+      color: var(--ink);
+    }
+    .chat-head { display: flex; justify-content: space-between; align-items: center; }
+    .chat-close { background: none; border: 0; padding: 0 4px; color: inherit; font: inherit; font-size: 16px; line-height: 1; cursor: pointer; }
+    .chat-suggestions { margin: auto 0 56px; display: flex; flex-direction: column; align-items: flex-start; gap: 8px; }
+    .chat-suggestions button {
+      font: inherit;
+      font-size: 12px;
+      padding: 4px 8px;
+      border: 1pt solid var(--line-grey);
+      border-radius: 4px;
+      background: none;
+      color: var(--ink);
+      text-align: left;
+      cursor: pointer;
+    }
+    .chat-suggestions button:hover { border-color: var(--ink); }
+    .chat-log { flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 10px; }
+    .chat-msg { margin: 0; max-width: 85%; padding: 6px 10px; border: 1pt solid var(--line-grey); border-radius: 6px; }
+    .chat-msg.me { align-self: flex-end; }
+    .chat-msg.bot { align-self: flex-start; border: 0; padding: 6px 0; }
+    /* The Chat button, open: it spans the bottom row as a text box, inside the chat box */
+    .panel-dark.chatting .intro,
+    .panel-dark.chatting .contact { display: none; }
+    .panel-dark.chatting .status {
+      position: absolute;
+      left: calc(var(--gutter) + 16px);
+      right: calc(var(--gutter) + 16px);
+      bottom: calc(var(--gutter) + 16px);
+      margin-top: 0;
+      z-index: 4;
+    }
+    .panel-dark.chatting .status .chat-btn-status {
+      width: 100%;
+      height: 32px;
+      padding: 0 10px;
+      gap: 8px;
+      justify-content: flex-start;
+      border-radius: 6px;
+    }
+    .chat-block { align-self: stretch; max-width: 100%; }
+    .chat-line { margin: 0; }
+    .chat-suggestions.asked > button { display: none; }
+    .chat-scheduler { display: none; flex-direction: column; gap: 12px; width: 100%; max-height: 420px; overflow-y: auto; }
+    .chat-suggestions.scheduling .chat-scheduler { display: flex; }
+    .chat-suggestions.scheduling { margin-top: 0; }
+    .chat-chip.on { border-color: var(--ink); }
+    .cal { display: flex; flex-direction: column; gap: 8px; }
+    .cal-head { display: flex; justify-content: space-between; align-items: center; }
+    .cal-nav { background: none; border: 0; padding: 0 6px; color: inherit; font: inherit; font-size: 14px; line-height: 1; cursor: pointer; }
+    .cal-nav:disabled { opacity: 0.3; cursor: default; }
+    .cal-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; text-align: center; }
+    .cal-dow { font-size: 10px; color: var(--line-grey); }
+    .cal-day { font: inherit; font-size: 12px; height: 26px; padding: 0; border: 1pt solid transparent; border-radius: 4px; background: none; color: var(--line-grey); }
+    .cal-day.open { color: var(--ink); border-color: var(--line-grey); cursor: pointer; }
+    .cal-day.open:hover { border-color: var(--ink); }
+    .cal-day.picked { background: var(--ink); border-color: var(--ink); color: var(--panel-right); }
+    .chat-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+    .chat-chip {
+      font: inherit;
+      font-size: 12px;
+      padding: 4px 8px;
+      border: 1pt solid var(--line-grey);
+      border-radius: 4px;
+      background: none;
+      color: var(--ink);
+      cursor: pointer;
+    }
+    .chat-chip:hover { border-color: var(--ink); }
+    .chat-back { align-self: flex-start; background: none; border: 0; padding: 0; font: inherit; font-size: 12px; color: var(--line-grey); cursor: pointer; }
+    .chat-back:hover { color: var(--ink); }
+    .chat-send {
+      align-self: flex-start;
+      font: inherit;
+      font-size: 12px;
+      padding: 5px 10px;
+      border: 1pt solid var(--ink);
+      border-radius: 4px;
+      background: var(--ink);
+      color: var(--panel-right);
+      cursor: pointer;
+    }
+    .chat-send:disabled { opacity: 0.5; cursor: default; }
+    .chat-input { display: none; }
+    .panel-dark.chatting .chat-input {
+      display: block;
+      flex: 1;
+      min-width: 0;
+      border: 0;
+      outline: 0;
+      background: transparent;
+      font: inherit;
+      color: var(--ink);
+    }
+    .chat-input::placeholder { color: var(--line-grey); }
+    .status .chat-btn-status svg { display: block; width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+    .surface-light-a { background: var(--surface-a); }
+    .surface-light-b { background: var(--surface-b); }
+
+    /* ---------- Type scale ---------- */
+    .t-title {
+      margin: 0;
+      font-family: var(--font-title);
+      font-weight: 600;
+      font-size: 24px;
+      line-height: 1.25;
+      letter-spacing: -0.01em;
+    }
+
+    .t-sub {
+      margin: 0;
+      font-family: var(--font-title);
+      font-weight: 500;
+      font-size: 18px;
+      line-height: 1.35;
+    }
+
+    .t-body-15 {
+      margin: 0;
+      font-family: var(--font-body);
+      font-weight: 400;
+      font-size: 15px;
+      line-height: 1.5;
+    }
+
+    .t-body-12 {
+      margin: 0;
+      font-family: var(--font-body);
+      font-weight: 400;
+      font-size: 12px;
+      line-height: 1.5;
+    }
+
+    .t-body-9 {
+      margin: 0;
+      font-family: var(--font-body);
+      font-weight: 400;
+      font-size: 9px;
+      line-height: 1.5;
+      letter-spacing: 0.02em;
+    }
+
+    .label {
+      margin: 0;
+      font-family: var(--font-body);
+      font-size: 9px;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      opacity: 0.7;
+    }
+
+    /* ---------- Colour swatches ---------- */
+    .swatches {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 12px;
+    }
+
+    .swatch {
+      height: 64px;
+      display: flex;
+      align-items: flex-end;
+      padding: 8px;
+      font-family: var(--font-body);
+      font-size: 9px;
+    }
+
+    .swatch-charcoal { background: var(--charcoal); color: var(--white); }
+    .swatch-white { background: var(--white); color: var(--charcoal); border: 1px solid #d9dbe0; }
+    .swatch-highlight { background: var(--highlight); color: var(--white); }
+
+    .dark .t-title, .dark .t-sub, .dark .t-body-15, .dark .t-body-12, .dark .t-body-9 { color: var(--panel-left-ink); }
+    /* ---------- Playground: handset screen (Nokia 3310 style), fixed green ---------- */
+    .playground { --pg-bg: #c4cfa1; --pg-ink: #1d2619; background: var(--pg-bg); }
+    .playground .hud { font-family: "Press Start 2P", monospace; font-size: 12px; color: var(--pg-ink); }
+    .playground .hud-score { display: inline-flex; align-items: center; gap: 12px; }
+    .playground .hud-lives { display: inline-flex; align-items: center; gap: 6px; }
+    .playground .heart { width: 12px; height: 11px; fill: #d6322c; stroke: currentColor; stroke-width: 1.4; stroke-linejoin: round; }
+    .playground .heart.lost { fill: none; }
+    .playground .dialog { background: var(--pg-bg); border: 2pt solid var(--pg-ink); color: var(--pg-ink); padding: 16px 20px; }
+    .playground .dialog-title { font-family: "Press Start 2P", monospace; font-weight: 400; font-size: 18px; margin: 0 0 12px; }
+    .playground .dialog-actions { display: flex; gap: 12px; justify-content: center; }
+    .playground .btn { font-family: "Press Start 2P", monospace; font-size: 15px; color: var(--pg-ink); background: var(--pg-bg); border: 2pt solid var(--pg-ink); padding: 8px 12px; border-radius: 0; cursor: pointer; }
+    .playground .btn:hover, .playground .btn:focus-visible { background: var(--pg-ink); color: var(--pg-bg); outline: none; }
+    .playground .dialog.on .btn { pointer-events: auto; }
+    .playground .notice { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%);
+      background: var(--pg-bg); border: 2pt solid var(--pg-ink); color: var(--pg-ink);
+      padding: 16px 20px; opacity: 0; pointer-events: none; transition: opacity 200ms ease; }
+    .playground .notice.on { opacity: 1; }
+    .playground .notice p { font-family: "Press Start 2P", monospace; font-weight: 400; font-size: 12px; margin: 0; white-space: nowrap; }
+    .playground .notice .notice-sub { font-size: 8px; margin-top: 12px; text-align: center; opacity: 0.8; }
+    /* Clickable areas: every button can be clicked across at least 42x42px. The visible button does not change.
+       Each area grows only into free space, measured from the button's box, so none overlaps another button. */
+    .theme-icon::after, .sidebar-toggle::after, .nav-links a::after, .project-play::after,
+    .status .chat-btn-status::after, .email-btn::after, .contact-link::after {
+      content: "";
+      position: absolute;
+    }
+    .project-play { position: relative; }
+    .contact-link { position: relative; }
+    .contact-link::after { left: 0; right: 0; }
+    .contact .contact-link:nth-child(1)::after { top: -25px; bottom: -5px; }   /* first row: free space above */
+    .contact .contact-link:nth-child(2)::after { top: -5px; bottom: -5px; }    /* middle row: squeezed between two rows, so 22px */
+    .contact .contact-link:nth-child(3)::after { top: -5px; bottom: -25px; }   /* last row: free space below */
+    .theme-icon::after { left: -12px; right: -12px; top: -11px; bottom: -13px; }
+    .sidebar-toggle::after { left: -18px; right: -6px; top: -11px; bottom: -13px; }   /* 12px gap to Work: stops at its midpoint */
+    .nav-links a::after { left: -2px; right: -2px; top: -11px; bottom: -13px; }      /* 4px gap to Play: stops at its midpoint */
+    .nav-links a:nth-child(1)::after { left: -6px; }                                 /* Work: the 12px gap from the toggle */
+    .project-play::after { left: -12px; right: -12px; top: -12px; bottom: -12px; }
+    .status .chat-btn-status { flex: 0 0 18px; }   /* keeps its 18px when the email takes the rest of the row */
+    .status .chat-btn-status::after { left: -22px; right: -4px; top: -20px; bottom: -4px; }  /* free space above; stops at the email's area */
+    .panel-dark.chatting .status .chat-btn-status::after { display: none; }   /* the open chat field must stay clickable */
+    .email-btn::after { left: -4px; right: -4px; top: -20px; bottom: -4px; }
+    /* Contact list: the arrows of LinkedIn, Instagram and Resume sit on one right-hand line */
+    .contact { align-items: stretch; }
+    .contact .contact-link { display: flex; align-items: center; width: 100%; }
+    .contact .contact-link svg { margin-left: auto; }
+  </style>
+</head>
+<body>
+  <div class="page">
+
+    <!-- Bars (fixed to the page, outside the scrolling panel) -->
+    <div class="bar demographics-bar">
+      <div class="info-place">
+        <button type="button" class="theme-icon" aria-label="Switch to light mode"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg></button>
+        <span class="info-name">New York</span>
+      </div>
+      <span class="info-name live-time">--:--</span>
+    </div>
+    <div class="bar nav-bar">
+      <button type="button" class="sidebar-toggle" aria-label="Collapse sidebar" aria-expanded="true">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><rect width="18" height="18" x="3" y="3" rx="2"/><path d="M9 3v18"/></svg>
+      </button>
+      <nav class="nav-links">
+        <a href="#" id="nav-work" class="is-active" aria-current="page">Work</a>
+        <a href="#" id="nav-play">Play</a>
+        <a href="#">About</a>
+      </nav>
+    </div>
+
+    <!-- Left 2 parts: charcoal -->
+    <section class="panel-dark dark">
+      <canvas class="strings" aria-hidden="true"></canvas>
+      <div class="chat-box" id="chat-box" role="dialog" aria-label="Chat">
+        <div class="chat-head"><span>Chat</span><button type="button" class="chat-close" aria-label="Close chat">&times;</button></div>
+        <div class="chat-log" aria-live="polite"></div>
+        <div class="chat-suggestions">
+          <button type="button" data-action="schedule">Schedule a call</button>
+          <button type="button">EEO inquiries</button>
+          <button type="button">Work availability</button>
+          <div class="chat-scheduler" aria-live="polite"></div>
+        </div>
+      </div>
+      <p class="strings-prompt" aria-hidden="true">Hold, Drag, Release!</p>
+
+      <div class="intro">
+        <div class="info-bar">
+          <span class="info-type" lang="en" dir="ltr">Hi, I'm Vibha.</span>
+        </div>
+        <p class="t-body-12 bio">I ship fast with AI, but I talk to people first.</p>
+        <p class="t-body-12 description">Multidisciplinary designer and researcher with 8+ years across AI products, Healthcare, Non-profit, and Spatial design.</p>
+      </div>
+
+      <div class="contact">
+        <a href="https://www.linkedin.com/in/vibhatourani/" class="contact-link" target="_blank" rel="noopener noreferrer"><span class="num">01</span>LinkedIn<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7h10v10" /><path d="M7 17 17 7" /></svg></a>
+        <a href="https://www.instagram.com/bhahaha_vee/" class="contact-link" target="_blank" rel="noopener noreferrer"><span class="num">02</span>Instagram<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7h10v10" /><path d="M7 17 17 7" /></svg></a>
+        <a href="../Resume/Vibha_designs%20experiences.pdf" download="Vibha_designs experiences.pdf" class="contact-link"><span class="num">03</span>Resume<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/><path d="M12 15V3"/></svg></a>
+      </div>
+
+      <div class="status">
+        <div class="chat-btn chat-btn-status" role="button" tabindex="0" aria-label="Chat" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg><input type="text" class="chat-input" aria-label="Message Vibha" placeholder="Type a message"></div>
+        <button type="button" class="email-btn" data-email="vibha.tourani11@gmail.com" aria-label="Copy email address vibha.tourani11@gmail.com"><span class="email-text">vibha.tourani11@gmail.com</span></button>
+      </div>
+    </section>
+
+    <!-- Right 5 parts: white, scrollable -->
+    <section class="panel-light">
+
+      <!-- Project window: Project EEZ, linked to its case study. The video fills the frame; the hidden blocks keep the frame at its original size. -->
+            <iframe class="case-frame" title="Project EEZ case study" allow="camera"></iframe>
+      <div class="project-card">
+      <div class="project-window project-eez">
+        <video class="project-video" poster="../Project%20EEZ/hero-poster.jpg" src="../Project%20EEZ/Hero%20video.mp4" autoplay muted loop playsinline preload="metadata" aria-label="Project EEZ hero video"></video>
+        <a class="project-hit" href="project-eez.html" aria-label="Project EEZ case study"></a>
+        <div class="block surface-light-a project-sizer" aria-hidden="true">
+          <p class="label">Type scale</p>
+          <h1 class="t-title">Title</h1>
+          <h2 class="t-sub">Subheading</h2>
+          <p class="t-body-15">Body, 15px. IBM Plex Mono.</p>
+          <p class="t-body-12">Body, 12px. IBM Plex Mono.</p>
+          <p class="t-body-9">Body, 9px. IBM Plex Mono.</p>
+        </div>
+
+        <div class="block surface-light-b window-colour project-sizer" aria-hidden="true">
+          <p class="label">Colour</p>
+          <div class="swatches">
+            <div class="swatch swatch-charcoal">#222428</div>
+            <div class="swatch swatch-white">#ffffff</div>
+            <div class="swatch swatch-highlight">#0066cc</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Project EEZ case study: loads below the project window when it is opened -->
+
+      <!-- Project window: Project CareLink, showing its hero from the project's Media folder -->
+      <div class="project-info info-eez">
+        <h3 class="project-title">EEZ</h3>
+        <div class="project-tags"><span class="chip c-blue">Financial Fraud</span> <span class="chip c-violet">Product Strategy</span> <span class="chip c-green">UI/UX Design</span></div>
+        <p class="project-desc">Designed to intervene in human behavior at the moment of socially engineered fraud, where most breaches start.</p>
+        <p class="project-result">Usable prototype and a product pitch to ITRC.</p>
+      </div>
+      </div>
+
+      <div class="project-card">
+      <div class="project-window below-hero project-carelink">
+        <a class="project-hit" href="project-carelink.html" aria-label="Project CareLink case study"></a>
+        <div class="block surface-light-a project-sizer" aria-hidden="true">
+          <p class="label">Type scale</p>
+          <h1 class="t-title">Title</h1>
+          <h2 class="t-sub">Subheading</h2>
+          <p class="t-body-15">Body, 15px. IBM Plex Mono.</p>
+          <p class="t-body-12">Body, 12px. IBM Plex Mono.</p>
+          <p class="t-body-9">Body, 9px. IBM Plex Mono.</p>
+        </div>
+
+        <div class="block surface-light-b window-colour project-sizer" aria-hidden="true">
+          <p class="label">Colour</p>
+          <div class="swatches">
+            <div class="swatch swatch-charcoal">#222428</div>
+            <div class="swatch swatch-white">#ffffff</div>
+            <div class="swatch swatch-highlight">#0066cc</div>
+          </div>
+        </div>
+        <video class="project-video project-carelink-video" src="../Project%20CareLink/Media/Hero%20Video.mov" autoplay muted loop playsinline preload="metadata" aria-label="Project CareLink hero video"></video>
+      </div>
+
+      <!-- Second project window: Project Spatial Design, showing its hero from the project's Media folder -->
+      <div class="project-info info-carelink">
+        <h3 class="project-title">CareLink</h3>
+        <div class="project-tags"><span class="chip c-green">Healthtech</span> <span class="chip c-blue">UI/UX Research</span></div>
+        <p class="project-desc">An AI-powered framework that centralizes and simplifies medical data to bridge gaps in breast cancer patient care.</p>
+        <p class="project-result">Winner, Good Interventions 2025.</p>
+      </div>
+      </div>
+
+      <div class="project-card">
+      <div class="project-window below-hero project-akda">
+        <a class="project-hit" href="project-spatial-design.html" aria-label="Project Spatial Design case study"></a>
+        <!-- hidden blocks that size the window like the EEZ window, so both are the same height -->
+        <div class="block surface-light-a project-sizer" aria-hidden="true">
+          <p class="label">Type scale</p>
+          <h1 class="t-title">Title</h1>
+          <h2 class="t-sub">Subheading</h2>
+          <p class="t-body-15">Body, 15px. IBM Plex Mono.</p>
+          <p class="t-body-12">Body, 12px. IBM Plex Mono.</p>
+          <p class="t-body-9">Body, 9px. IBM Plex Mono.</p>
+        </div>
+
+        <div class="block surface-light-b window-colour project-sizer" aria-hidden="true">
+          <p class="label">Colour</p>
+          <div class="swatches">
+            <div class="swatch swatch-charcoal">#222428</div>
+            <div class="swatch swatch-white">#ffffff</div>
+            <div class="swatch swatch-highlight">#0066cc</div>
+          </div>
+        </div>
+        <video class="project-video project-akda-video" src="../Project%20Spatial%20Design/Media/Hero_video.mp4" autoplay muted loop playsinline preload="metadata" aria-label="Mode Design hero video"></video>
+      </div>
+
+      <div class="project-info info-spatial">
+        <h3 class="project-title">Mode Design</h3>
+        <div class="project-tags"><span class="chip c-violet">Entrepreneurship</span> <span class="chip c-blue">Residential Design</span> <span class="chip c-green">Workplace Strategy</span></div>
+        <p class="project-desc">Designing spatial experiences to align lifestyle and productivity with user needs.</p>
+        <p class="project-result">45+ projects, up to 20,000 sq. ft and $10M+ budgets.</p>
+      </div>
+      </div>
+
+
+      <!-- Play: the touch lamp and the Cabo game, in the same grid as Work. Shown when Play is open. -->
+      <div class="project-card play-card play-lamp">
+        <div class="project-window play-window">
+          <video class="project-video" src="../Play%20Touchlamp/Hero_video.mov" autoplay muted loop playsinline preload="metadata" aria-label="Touch lamp hero video"></video>
+          <a class="project-hit" href="#" aria-label="Touch lamp, open the lamp"></a>
+        <div class="block surface-light-a project-sizer" aria-hidden="true">
+          <p class="label">Type scale</p>
+          <h1 class="t-title">Title</h1>
+          <h2 class="t-sub">Subheading</h2>
+          <p class="t-body-15">Body, 15px. IBM Plex Mono.</p>
+          <p class="t-body-12">Body, 12px. IBM Plex Mono.</p>
+          <p class="t-body-9">Body, 9px. IBM Plex Mono.</p>
+        </div>
+
+        <div class="block surface-light-b window-colour project-sizer" aria-hidden="true">
+          <p class="label">Colour</p>
+          <div class="swatches">
+            <div class="swatch swatch-charcoal">#222428</div>
+            <div class="swatch swatch-white">#ffffff</div>
+            <div class="swatch swatch-highlight">#0066cc</div>
+          </div>
+        </div>
+        </div>
+        <div class="project-info info-lamp">
+          <h3 class="project-title">Touch Lamp</h3>
+          <div class="project-tags"><span class="chip c-blue">Hand tracking</span></div>
+          <p class="project-desc">A 10-minute lamp you control with your hand.</p>
+          <p class="project-result">Freshly shipped.</p>
+        </div>
+      </div>
+
+      <div class="project-card play-card">
+        <div class="project-window play-window">
+          <video class="project-video" src="../Play%20Cabo/Media/Cabo_phone_mockup.mp4" autoplay muted loop playsinline preload="metadata" aria-label="Cabo hero video"></video>
+          <a class="project-hit" href="../Play%20Cabo/cabo.html" target="_blank" rel="noopener" aria-label="Cabo, play the game"></a>
+        <div class="block surface-light-a project-sizer" aria-hidden="true">
+          <p class="label">Type scale</p>
+          <h1 class="t-title">Title</h1>
+          <h2 class="t-sub">Subheading</h2>
+          <p class="t-body-15">Body, 15px. IBM Plex Mono.</p>
+          <p class="t-body-12">Body, 12px. IBM Plex Mono.</p>
+          <p class="t-body-9">Body, 9px. IBM Plex Mono.</p>
+        </div>
+
+        <div class="block surface-light-b window-colour project-sizer" aria-hidden="true">
+          <p class="label">Colour</p>
+          <div class="swatches">
+            <div class="swatch swatch-charcoal">#222428</div>
+            <div class="swatch swatch-white">#ffffff</div>
+            <div class="swatch swatch-highlight">#0066cc</div>
+          </div>
+        </div>
+        </div>
+        <div class="project-info info-cabo">
+          <h3 class="project-title">Cabo</h3>
+          <div class="project-tags"><span class="chip c-violet">Game Design</span></div>
+          <p class="project-desc">A memory card game I designed. Remember what you've seen, snap matching ranks, and call Cabo when your hand is lowest.</p>
+          <p class="project-result">Best played on your phone, with a learner mode.</p>
+        </div>
+      </div>
+    </section>
+
+  </div>
+
+  <div class="playground" aria-hidden="true">
+    <canvas></canvas>
+    <div class="dialog" role="dialog" aria-live="polite">
+      <p class="dialog-title">Score 0</p>
+      <div class="dialog-actions">
+        <button type="button" class="btn btn-replay">Replay</button>
+        <button type="button" class="btn btn-back">Back to work</button>
+      </div>
+    </div>
+    <div class="hud">
+      <span class="hud-score"><span class="hud-hits">Score 0</span><span class="hud-lives" aria-label="Lives">
+        <svg class="heart" viewBox="0 0 12 11" aria-hidden="true"><path d="M6 10.5 1.2 5.8C-.2 4.4.2 1 3 1c1.4 0 2.4.9 3 2 .6-1.1 1.6-2 3-2 2.8 0 3.2 3.4 1.8 4.8z"/></svg>
+        <svg class="heart" viewBox="0 0 12 11" aria-hidden="true"><path d="M6 10.5 1.2 5.8C-.2 4.4.2 1 3 1c1.4 0 2.4.9 3 2 .6-1.1 1.6-2 3-2 2.8 0 3.2 3.4 1.8 4.8z"/></svg>
+        <svg class="heart" viewBox="0 0 12 11" aria-hidden="true"><path d="M6 10.5 1.2 5.8C-.2 4.4.2 1 3 1c1.4 0 2.4.9 3 2 .6-1.1 1.6-2 3-2 2.8 0 3.2 3.4 1.8 4.8z"/></svg>
+      </span></span>
+      <span class="hud-msg"></span>
+      <span>Esc to work</span>
+    </div>
+    <div class="pg-ball" aria-hidden="true"></div>
+  </div>
+
+  <script>
+    // Project EEZ: the case study opens in the right side. "Work" or Back returns to the work.
+    (function () {
+      var page = document.querySelector(".page");
+      var frame = document.querySelector(".case-frame");
+      var hit = document.querySelector(".project-eez .project-hit");
+      var workLink = document.querySelector(".nav-bar a.is-active");
+      // Give the frame the height of the case study, so the panel scrolls as one page
+      function sizeFrame() {
+        try {
+          var d = frame.contentDocument;
+          if (d && d.documentElement) frame.style.height = d.documentElement.scrollHeight + "px";
+        } catch (err) { /* cross-origin: keep the default height */ }
+      }
+      frame.addEventListener("load", function () {
+        sizeFrame();
+        try {
+          if ("ResizeObserver" in window) new ResizeObserver(sizeFrame).observe(frame.contentDocument.body);
+        } catch (err) { /* cross-origin */ }
+      });
+      window.addEventListener("resize", sizeFrame);
+      window.addEventListener("resize", fitCase);
+      // The case window starts level with the top of the info bar and its left edge sits on the sidebar icon's edge
+      function fitCase() {
+        if (!page.classList.contains("case-open")) return;
+        var panel = document.querySelector(".panel-light");
+        var bar = document.querySelector(".info-bar");
+        var icon = document.querySelector(".sidebar-toggle");
+        if (!panel || !bar || !icon) return;
+        var pr = panel.getBoundingClientRect(), cs = getComputedStyle(panel);
+        var padT = parseFloat(cs.paddingTop) || 0, padL = parseFloat(cs.paddingLeft) || 0, padR = parseFloat(cs.paddingRight) || 0;
+        var top = bar.getBoundingClientRect().top;
+        var left = icon.getBoundingClientRect().left;
+        frame.style.setProperty("--cf-top", top + "px");
+        frame.style.setProperty("--cf-mt", (top - (pr.top + padT)) + "px");
+        frame.style.setProperty("--cf-ml", (left - (pr.left + padL)) + "px");
+        frame.style.setProperty("--cf-w", ((pr.right - padR) - left) + "px");
+      }
+      function openCase(e, kind) {
+        if (e) e.preventDefault();
+        kind = kind || "eez";
+        var theme = document.documentElement.getAttribute("data-theme") || (window.matchMedia("(prefers-color-scheme: light)").matches ? "light" : "dark");
+        // one frame serves both case studies: it loads the one that was asked for
+        if (frame.dataset.kind !== kind) {
+          frame.dataset.kind = kind;
+          frame.src = kind === "lamp" ? "../Play%20Cabo/camera-gate.html?v=2"
+            : (kind === "spatial" ? "project-spatial-design.html?embed=1&v=11" : kind === "carelink" ? "project-carelink.html?embed=1&v=10" : "project-eez.html?embed=1&v=171") + "&theme=" + encodeURIComponent(theme);
+        }
+        // each time the case study opens it starts at its top, level with the info bar
+        try { frame.contentWindow.scrollTo(0, 0); } catch (err) { /* not loaded yet */ }
+        page.classList.add("case-open");
+        fitCase();
+        sizeFrame();
+      }
+      function closeCase(e) {
+        if (e) e.preventDefault();
+        page.classList.remove("case-open");
+      }
+      hit.addEventListener("click", openCase);
+      var spatialHit = document.querySelector(".project-akda .project-hit");
+      if (spatialHit) spatialHit.addEventListener("click", function (e) { openCase(e, "spatial"); });
+      var carelinkHit = document.querySelector(".project-carelink .project-hit");
+      if (carelinkHit) carelinkHit.addEventListener("click", function (e) { openCase(e, "carelink"); });
+      var lampHit = document.querySelector(".play-lamp .project-hit");
+      if (lampHit) lampHit.addEventListener("click", function (e) { openCase(e, "lamp"); });
+      // The case study is a branch of the home page: index.html?case=eez opens it in the right panel
+      // (on load, so the left-panel setter below exists and the direct link collapses the panel the same way a click does)
+      window.addEventListener("load", function () {
+        var caseParam = new URLSearchParams(location.search).get("case");
+        if (caseParam === "eez") openCase();
+        if (caseParam === "spatial") openCase(null, "spatial");
+        if (caseParam === "carelink") openCase(null, "carelink");
+      });
+      workLink.addEventListener("click", function (e) { if (page.classList.contains("case-open")) closeCase(e); });
+      // Work and Play switch the right panel between their grids
+      var navWork = document.getElementById("nav-work"), navPlay = document.getElementById("nav-play");
+      function showView(view, e) {
+        if (e) e.preventDefault();
+        if (view === "play" && page.classList.contains("case-open")) closeCase();
+        page.classList.toggle("play-open", view === "play");
+        navWork.classList.toggle("is-active", view === "work");
+        navPlay.classList.toggle("is-active", view === "play");
+        if (view === "play") { navPlay.setAttribute("aria-current", "page"); navWork.removeAttribute("aria-current"); }
+        else { navWork.setAttribute("aria-current", "page"); navPlay.removeAttribute("aria-current"); }
+      }
+      navWork.addEventListener("click", function (e) { showView("work", e); });
+      navPlay.addEventListener("click", function (e) { showView("play", e); });
+      window.addEventListener("message", function (e) { if (e.data && e.data.type === "close-case") closeCase(); });
+      window.addEventListener("keydown", function (e) { if (e.key === "Escape" && page.classList.contains("case-open")) closeCase(); });
+    })();
+
+    // Sidebar toggle: collapses the left panel, and the right side takes the full width.
+    // The state is remembered across pages (the case study reads the same key). The case study's own top button,
+    // inside the frame, asks this page to toggle the panel, and the frame's label follows.
+    (function () {
+      var page = document.querySelector(".page");
+      var toggle = document.querySelector(".sidebar-toggle");
+      var frame = document.querySelector(".case-frame");
+      var KEY = "eez-sidebar";
+      if (!page || !toggle) return;
+      function stored() { try { return localStorage.getItem(KEY) === "collapsed"; } catch (err) { return false; } }
+      function remember(collapsed) { try { localStorage.setItem(KEY, collapsed ? "collapsed" : "open"); } catch (err) { /* storage blocked: the state lasts for this page */ } }
+      function announce() {
+        var collapsed = page.classList.contains("sidebar-collapsed");
+        if (frame && frame.contentWindow) frame.contentWindow.postMessage({ type: "eez-sidebar-state", collapsed: collapsed }, "*");
+      }
+      function setCollapsed(collapsed) {
+        page.classList.toggle("sidebar-collapsed", collapsed);
+        toggle.setAttribute("aria-expanded", String(!collapsed));
+        toggle.setAttribute("aria-label", collapsed ? "Expand sidebar" : "Collapse sidebar");
+        remember(collapsed);
+        window.dispatchEvent(new Event("resize"));
+        announce();
+      }
+      window.eezSetSidebar = setCollapsed;
+      setCollapsed(false); // the left panel is open by default
+      toggle.addEventListener("click", function () { setCollapsed(!page.classList.contains("sidebar-collapsed")); });
+      window.addEventListener("message", function (e) {
+        if (!frame || e.source !== frame.contentWindow || !e.data || e.data.type !== "eez-toggle-sidebar") return;
+        setCollapsed(!page.classList.contains("sidebar-collapsed"));
+      });
+      if (frame) frame.addEventListener("load", announce);
+    })();
+
+    // Footer: live local time
+    (function () {
+      var clocks = document.querySelectorAll("#clock, .live-time");
+      if (!clocks.length) return;
+      function show() {
+        var t = new Date().toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit", timeZone: "America/New_York", timeZoneName: "short" });  // New York time, whatever the viewer's zone
+        clocks.forEach(function (c) { c.textContent = t; });
+      }
+      show();
+      setInterval(show, 1000);
+    })();
+
+    // Left panel and game screen share one texture: black and white strings with round pixels.
+    // Pull a string and the strings behind it slide out of the screen; let go and the ball flies from the cursor to the right.
+    (function () {
+      var panel = document.querySelector(".panel-dark");
+      var sCanvas = panel && panel.querySelector(".strings");
+      if (!sCanvas) return;
+      var prompt = panel.querySelector(".strings-prompt");
+      var pg = document.querySelector(".playground");
+      var pgCanvas = pg.querySelector("canvas");
+      var hudHits = pg.querySelector(".hud-hits");
+      var hudMsg = pg.querySelector(".hud-msg");
+      var dialog = pg.querySelector(".dialog");
+      var dialogScore = pg.querySelector(".dialog-title");
+      var hudLives = pg.querySelectorAll(".hud-lives .heart");
+      var pgBall = pg.querySelector(".pg-ball");
+      var btnReplay = pg.querySelector(".btn-replay"), btnBack = pg.querySelector(".btn-back");
+      btnReplay.addEventListener("click", function (e) { e.stopPropagation(); if (missed) restart(); });
+      btnBack.addEventListener("click", function (e) { e.stopPropagation(); exitPlay(); });
+      var reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      var SPACING = 10;          // px between strings
+      var NODE_PITCH = 10;       // px between the pixels along a string
+      var DOT_R = 1.6;           // radius of each round pixel, px
+      var WAVE_SPEED = 4;        // string vibration speed, in field heights per second
+      var WAVE_DAMP = 1.5;       // how quickly a string settles
+      var SUB_DT = 1 / 600;      // integration step, for stability
+      var PULL_Y = 110;          // reach of the finger along the grabbed string, px
+      var DRAG_Y = 260;          // reach of the pull along the strings behind it, px
+      var BEHIND_DECAY = 7;      // how many strings the pull drags along behind the grabbed one
+      var PULL_FOLLOW = 12;      // how firmly the pulled strings follow the finger
+      var MAX_PULL = 260;        // px
+      var REVEAL_R = 26;         // the cursor's reveal area, px
+      var TRAIL_MS = 1200;        // the trace the cursor leaves behind fades out over this long
+      var TRAIL_STEP = 6;         // px between trace points, so a fast move leaves a continuous trace
+      var PROMPT_DELAY_MS = 1000; // the prompt appears after the cursor has been in the play space this long
+      var CURSOR_HOLD_MS = 5000;  // the light at the cursor stays at full strength this long after the cursor last moved
+      var CURSOR_FADE_MS = 3000;  // then it dims over this long, to a resting level, rather than switching off
+      var CURSOR_REST = 0.35;     // the resting level: the light stays on while the cursor is on the panel
+      var LEAN_GAIN = 0.03;      // px of lean per px/s of cursor speed
+      var LEAN_MAX = 30;         // px: the furthest the strings lean
+      var LEAN_STRING_R = 60;    // px: how far across the strings the cursor's pull reaches
+      var LEAN_CURSOR_R = 90;    // px: how far up and down the strings the cursor's pull reaches
+      var LEAN_FOLLOW = 14;      // how quickly the strings follow the lean, and ease back
+      var LEAN_IDLE_MS = 80;     // after this long without a move, the lean lets go
+      var BAND_FEATHER = 90;     // px: the strings fade out over this distance past the top and bottom of the play area
+      var K_LAUNCH = 2.5;        // launch speed per px of pull
+      var BALL_R = 10;           // px: the ball's radius
+      var MAX_SPEED = 540;       // px/s: the ball never goes faster than this, so the game stays calm
+      var MIN_SPEED = 200;       // px/s: and never crawls
+      var SUB_STEP = 1 / 240;    // physics step, so a fast ball cannot pass through the can
+      var PADDLE_H = 60, PADDLE_W = 4;   // px: the plank's length and thickness
+      var EDGE_BAND = 90;        // px: within this of the top or bottom edge the plank turns horizontal
+      var GRACE = 0.25;          // seconds after a launch when the plank ignores the ball, so it can leave the cursor
+      var PLANK_BOW = 7;         // px the plank bows out at its centre
+      var DARK = "#272a30";      // a shade lighter than the charcoal: the strings barely show
+      var PIX = 3;               // size of one square pixel on the handset screen, px
+      var LCD_BG = "#c4cfa1";    // the handset screen
+      var LCD_DIM = "#aab78c";   // the strings at rest, barely darker than the screen
+      var LCD_INK = "#1d2619";   // pixels, the wall, the ball and the can
+      var WALL = "#8c8f94";
+
+      // Colour mode: the system's setting, unless the Dark / Light toggle has picked one.
+      // In light mode the left panel is white, so the strings and their light change colour.
+      var themeQuery = window.matchMedia("(prefers-color-scheme: light)");
+      function currentMode() {
+        return document.documentElement.getAttribute("data-theme") || (themeQuery.matches ? "light" : "dark");
+      }
+      function applyTheme() {
+        var mode = currentMode();
+        var caseFrame = document.querySelector(".case-frame");
+        if (caseFrame && caseFrame.contentWindow) caseFrame.contentWindow.postMessage({ type: "theme", mode: mode }, "*");
+        if (!panelField) return;
+        panelField.light = mode === "light";
+        panelField.dark = mode === "light" ? "#F9F9F9" : DARK;
+        var icon = document.querySelector(".theme-icon");
+        if (icon) {
+          var SUN = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"/></svg>';
+          var MOON = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>';
+          icon.innerHTML = mode === "light" ? SUN : MOON;
+          icon.setAttribute("aria-label", mode === "light" ? "Switch to dark mode" : "Switch to light mode");
+        }
+      }
+      themeQuery.addEventListener("change", applyTheme);
+      var themeIcon = document.querySelector(".theme-icon");
+      if (themeIcon) {
+        themeIcon.addEventListener("click", function () {
+          document.documentElement.setAttribute("data-theme", currentMode() === "light" ? "dark" : "light");
+          applyTheme();
+        });
+      }
+
+      var STATE_IDLE = "idle", STATE_PULL = "pull", STATE_PLAY = "play";
+      var state = STATE_IDLE;
+
+      var PANEL = { left: 0, top: 0, width: 0, height: 0 };
+      var panelField = null, playField = null;
+      var ptr = { x: 0, y: 0, vx: 0, vy: 0, t: 0, inPanel: false, target: null };
+      var lastMove = performance.now();
+      var trail = [];      // points the cursor has passed on the panel, each with its time
+      var enterAt = 0;     // when the cursor last entered the panel
+      var anchor = null;
+
+      // The game: a ball and a curved plank. The top and right edges are walls the ball bounces off.
+      // The left and bottom edges are open: a ball that falls out through either costs a life. Each bounce off the plank scores a point.
+      var ball = null, paddle = { x: 0, y: 0, horizontal: false }, score = 0, missed = false;
+      var LIVES = 3;             // the ball may be dropped this many times before the round ends
+      var lives = LIVES;
+
+      function clamp(v, a, b) { return Math.max(a, Math.min(b, v)); }
+
+      // The plank as a slightly bowed bar: points from one end to the other, bulging out at the middle.
+      // Vertical across the screen; horizontal when the cursor is near the top or bottom edge.
+      function plankPoints(H) {
+        var N = 8, half = PADDLE_H / 2;
+        var ax, ay, bx, by, sx, sy;
+        if (paddle.horizontal) {
+          ax = paddle.x - half; bx = paddle.x + half; ay = by = paddle.y;
+          sx = 0; sy = paddle.y < H / 2 ? -1 : 1;     // bow away from the middle of the screen
+        } else {
+          ax = bx = paddle.x; ay = paddle.y - half; by = paddle.y + half;
+          sx = -1; sy = 0;                             // bow to the left
+        }
+        var pts = [];
+        for (var i = 0; i <= N; i++) {
+          var t = i / N;
+          var b = 4 * PLANK_BOW * t * (1 - t);         // 0 at the ends, PLANK_BOW at the centre
+          pts.push([ax + (bx - ax) * t + sx * b, ay + (by - ay) * t + sy * b]);
+        }
+        return pts;
+      }
+
+      function addPoint() {
+        score++;
+        hudHits.textContent = "Score " + score;
+        playPointSound();
+      }
+
+      function resetRound() {
+        score = 0;
+        lives = LIVES;
+        updateLives();
+        palette = 0;
+        applyPalette();
+        missed = false;
+        hudHits.textContent = "Score 0";
+        hudMsg.textContent = "";
+        dialog.classList.remove("on");
+        pg.classList.remove("dialog-up");
+      }
+
+      // The hearts: one for each life left; a lost life greys its heart out
+      function updateLives() {
+        hudLives.forEach(function (h, i) { h.classList.toggle("lost", i >= lives); });
+      }
+
+      // A launch: the ball leaves the cursor at the given velocity
+      function startPlay(x, y, vx, vy) {
+        state = STATE_PLAY;
+        resetRound();
+        ball = { x: x, y: y, vx: vx, vy: vy, grace: GRACE, r: BALL_R };
+        paddle = { x: x, y: y, horizontal: false };
+        prompt.classList.remove("on");
+        fitPlayground();
+        pg.classList.add("on");
+      }
+
+      // After the ball is out, a space or a click starts a new ball from the left
+      function restart() {
+        resetRound();
+        serveBall();
+      }
+
+      // A ball served from the left, at the height of the cursor, heading right
+      function serveBall() {
+        var H = window.innerHeight;
+        var sy = clamp(ptr.y, 60, H - 60);
+        ball = { x: 40, y: sy, vx: 320, vy: 0, grace: 0, r: BALL_R };
+      }
+
+      function exitPlay() {
+        state = STATE_IDLE;
+        anchor = null;
+        ball = null;
+        missed = false;
+        dialog.classList.remove("on");
+        pg.classList.remove("on", "dialog-up");
+        panelField.reset();
+        lastMove = performance.now();
+      }
+
+      // A short wah-wah-wah-waaah when the ball is dropped: a synthesised fail sound, made like the point sound
+      function playFailSound() {
+        try {
+          if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+          if (audioCtx.state === "suspended") audioCtx.resume();
+          var t0 = audioCtx.currentTime;
+          var osc = audioCtx.createOscillator();
+          var gain = audioCtx.createGain();
+          osc.type = "triangle";
+          osc.frequency.setValueAtTime(466, t0);
+          osc.frequency.setValueAtTime(440, t0 + 0.2);
+          osc.frequency.setValueAtTime(415, t0 + 0.4);
+          osc.frequency.exponentialRampToValueAtTime(208, t0 + 1.1);
+          gain.gain.setValueAtTime(0.0001, t0);
+          gain.gain.exponentialRampToValueAtTime(0.09, t0 + 0.01);
+          gain.gain.setValueAtTime(0.09, t0 + 0.9);
+          gain.gain.exponentialRampToValueAtTime(0.0001, t0 + 1.15);
+          osc.connect(gain);
+          gain.connect(audioCtx.destination);
+          osc.start(t0);
+          osc.stop(t0 + 1.2);
+        } catch (err) {
+          // no audio available: the life is still lost
+        }
+      }
+
+      // The ball has left through the left edge: a life goes, and the fail sound plays.
+      // With lives left the ball is served again; with none left the round ends and the dialogue shows the score.
+      function loseBall() {
+        lives--;
+        updateLives();
+        playFailSound();
+        if (lives <= 0) ballOut();
+        else serveBall();
+      }
+
+      // The round has ended: freeze the game and show the score
+      function ballOut() {
+        missed = true;
+        dialogScore.textContent = "Score " + score;
+        dialog.classList.add("on");
+        pg.classList.add("dialog-up");
+      }
+
+      // One small physics step for the ball, so a fast ball cannot pass through the plank
+      function ballSubstep(h, W, H) {
+        var r = ball.r;
+        ball.x += ball.vx * h;
+        ball.y += ball.vy * h;
+        if (ball.grace > 0) ball.grace = Math.max(0, ball.grace - h);
+
+        // Top and right edges bounce. The left and bottom edges are open: a ball that goes past either is out.
+        if (ball.y - r < 0) { ball.y = r; ball.vy = Math.abs(ball.vy); }
+        if (ball.x + r > W) { ball.x = W - r; ball.vx = -Math.abs(ball.vx); }
+
+        // The plank: the ball bounces off the nearest part of its curve, and where along the plank it lands sets the spin
+        if (ball.grace === 0) {
+          var pts = plankPoints(H);
+          var best = null;
+          for (var k = 0; k < pts.length - 1; k++) {
+            var p0 = pts[k], p1 = pts[k + 1];
+            var ex = p1[0] - p0[0], ey = p1[1] - p0[1];
+            var u = clamp(((ball.x - p0[0]) * ex + (ball.y - p0[1]) * ey) / (ex * ex + ey * ey), 0, 1);
+            var cx = p0[0] + ex * u, cy = p0[1] + ey * u;
+            var nx = ball.x - cx, ny = ball.y - cy;
+            var dist = Math.hypot(nx, ny);
+            if (dist > 0 && dist < r && ball.vx * nx + ball.vy * ny < 0 && (!best || dist < best.dist)) {
+              best = { dist: dist, nx: nx / dist, ny: ny / dist, cx: cx, cy: cy, tp: (k + u) / (pts.length - 1) };
+            }
+          }
+          if (best) {
+            ball.x = best.cx + best.nx * r;
+            ball.y = best.cy + best.ny * r;
+
+            // reflect the velocity off the face
+            var vn = ball.vx * best.nx + ball.vy * best.ny;
+            var vx = ball.vx - 2 * vn * best.nx, vy = ball.vy - 2 * vn * best.ny;
+
+            // hitting off-centre along the plank sends the ball off at an angle
+            var A = pts[0], B = pts[pts.length - 1];
+            var L = Math.hypot(B[0] - A[0], B[1] - A[1]);
+            var offset = (best.tp - 0.5) * PADDLE_H;
+            var spin = clamp(offset * 6, -200, 200);
+            ball.vx = vx + ((B[0] - A[0]) / L) * spin;
+            ball.vy = vy + ((B[1] - A[1]) / L) * spin;
+            addPoint();
+          }
+        }
+
+        // Out through the left or the bottom: a life is lost, and the ball is served again while any are left
+        if (ball.x + ball.r < 0 || ball.y - ball.r > H) {
+          loseBall();
+          return;
+        }
+
+        // Keep the speed in a calm band
+        var sp = Math.hypot(ball.vx, ball.vy);
+        if (sp > MAX_SPEED) { ball.vx *= MAX_SPEED / sp; ball.vy *= MAX_SPEED / sp; }
+        else if (sp > 0 && sp < MIN_SPEED) { ball.vx *= MIN_SPEED / sp; ball.vy *= MIN_SPEED / sp; }
+      }
+
+      function playStep(dt, t, speed) {
+        var W = window.innerWidth, H = window.innerHeight;
+
+        // Near the top or bottom edge the plank turns horizontal; elsewhere it stands vertical and follows the cursor
+        paddle.horizontal = ptr.y < EDGE_BAND || ptr.y > H - EDGE_BAND;
+        var tx = paddle.horizontal ? clamp(ptr.x, PADDLE_H / 2, W - PADDLE_H / 2) : ptr.x;
+        var ty = paddle.horizontal ? clamp(ptr.y, 24, H - 24) : ptr.y;
+        paddle.x += (tx - paddle.x) * Math.min(1, dt * 30);
+        paddle.y += (ty - paddle.y) * Math.min(1, dt * 30);
+
+        if (!missed && ball) {
+          var prevX = ball.x;
+          var n = Math.min(40, Math.max(1, Math.ceil(dt / SUB_STEP)));
+          var h = dt / n;
+          for (var i = 0; i < n && !missed; i++) ballSubstep(h, W, H);
+          // The ball plucks the strings it passes
+          playField.pluck(prevX, ball.x, ball.y, ball.vx * 0.25);
+        }
+
+        if (!reduce) substeps(playField, dt);
+        playField.draw(ptr.x, ptr.y, false, t, speed);
+        drawOverlay(W, H);
+      }
+
+      function drawOverlay(W, H) {
+        var ctx = playField.ctx, ink = playField.ink;
+        ctx.fillStyle = ink;
+        ctx.strokeStyle = ink;
+        // The bouncing walls, top and right, are solid
+        ctx.fillRect(0, 0, W, 3);                            // the top wall
+        ctx.fillRect(W - 3, 0, 3, H);                        // the right wall
+
+        // The open edges, left and bottom, are dashed: the ball is saved from falling through them
+        ctx.save();
+        ctx.setLineDash([8, 8]);
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.moveTo(1.5, 0); ctx.lineTo(1.5, H);              // the left edge
+        ctx.moveTo(0, H - 1.5); ctx.lineTo(W, H - 1.5);      // the bottom edge
+        ctx.stroke();
+        ctx.restore();
+
+        // The plank: a slightly bowed bar
+        var pts = plankPoints(H);
+        ctx.lineWidth = PADDLE_W;
+        ctx.lineCap = "butt";
+        ctx.beginPath();
+        pts.forEach(function (p, i) { if (i === 0) ctx.moveTo(p[0], p[1]); else ctx.lineTo(p[0], p[1]); });
+        ctx.stroke();
+
+        if (ball) {
+          ctx.beginPath();
+          ctx.arc(ball.x, ball.y, ball.r, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+
+      function fitPlayground() {
+        var W = window.innerWidth, H = window.innerHeight;
+        if (!playField) {
+          playField = new Field(pgCanvas, 0, 0, LCD_BG);
+          playField.dark = LCD_DIM;
+          playField.ink = LCD_INK;
+          playField.pixel = true;
+          playField.lines = false;
+          applyPalette();
+        }
+        if (W !== playField.W || H !== playField.H) playField.resize(W, H);
+      }
+
+      // A field is a sheet of vertical strings drawn on a canvas. Each string is a tightly stretched wave.
+      function Field(canvas, ox, oy, bg) {
+        this.canvas = canvas;
+        this.ctx = canvas.getContext("2d");
+        this.ox = ox;
+        this.oy = oy;
+        this.bg = bg;
+        this.W = 0; this.H = 0; this.nodes = 0; this.dy = 0; this.offset = 0;
+        this.dark = DARK; this.ink = null; this.pixel = false; this.lines = true; this.light = false;
+        this.strings = [];
+      }
+
+      Field.prototype.resize = function (W, H) {
+        this.W = W; this.H = H;
+        this.nodes = Math.max(4, Math.floor(H / NODE_PITCH) + 1);
+        this.dy = H / (this.nodes - 1);
+        this.strings = [];
+        for (var x = SPACING / 2; x < W; x += SPACING) {
+          this.strings.push({ x: x, u: new Float64Array(this.nodes), w: new Float64Array(this.nodes) });
+        }
+        var dpr = window.devicePixelRatio || 1;
+        this.canvas.width = Math.round(W * dpr);
+        this.canvas.height = Math.round(H * dpr);
+        this.ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      };
+
+      Field.prototype.reset = function () {
+        this.strings.forEach(function (s) { s.u.fill(0); s.w.fill(0); });
+      };
+
+      // Strings the pointer (or ball) crosses start to vibrate near that point. Coordinates are field-local.
+      Field.prototype.pluck = function (prevX, x, y, vx) {
+        var f = this;
+        this.strings.forEach(function (s) {
+          var sx = s.x - f.offset, a = prevX - sx, b = x - sx;
+          if (a * b > 0) return;                 // did not cross this string
+          var force = clamp(vx, -2000, 2000) * 0.02;
+          for (var j = 1; j < f.nodes - 1; j++) {
+            s.w[j] += force * Math.exp(-Math.pow((j * f.dy - y) / 50, 2));
+          }
+        });
+      };
+
+      Field.prototype.step = function (h) {
+        var n = this.nodes;
+        var k = (WAVE_SPEED * (n - 1)) * (WAVE_SPEED * (n - 1));
+        this.strings.forEach(function (s) {
+          var u = s.u, w = s.w;
+          for (var j = 1; j < n - 1; j++) {
+            w[j] += (k * (u[j - 1] - 2 * u[j] + u[j + 1]) - WAVE_DAMP * w[j]) * h;
+          }
+          for (var m = 1; m < n - 1; m++) {
+            u[m] += w[m] * h;
+          }
+        });
+      };
+
+      // The strings lean with the cursor: the speed sets how far, the horizontal direction sets which way.
+      // Only the strings near the cursor move, and they ease back once the cursor slows or leaves the panel.
+      Field.prototype.lean = function (dt, px, py, vx, vy, idleMs, gain) {
+        var f = this;
+        var speed = Math.hypot(vx, vy);
+        var dir = vx < 0 ? -1 : 1;
+        var amount = idleMs > LEAN_IDLE_MS ? 0 : clamp(dir * speed * LEAN_GAIN, -LEAN_MAX, LEAN_MAX);
+        var ease = Math.min(1, dt * LEAN_FOLLOW);
+        this.strings.forEach(function (s) {
+          var sx = s.x - f.offset;
+          var fx = Math.exp(-Math.pow((sx - px) / LEAN_STRING_R, 2));
+          for (var j = 1; j < f.nodes - 1; j++) {
+            var fy = Math.exp(-Math.pow((j * f.dy - py) / LEAN_CURSOR_R, 2));
+            var weight = fx * fy * gain;   // gain fades the strings out softly past the play area
+            var target = amount * weight;
+            s.u[j] += (target - s.u[j]) * ease;
+            if (weight > 0.001) s.w[j] *= 1 - ease * weight;
+          }
+        });
+      };
+
+      // Pulling: the grabbed string follows the finger; the strings behind it (on the pull side) are dragged along
+      // and slide out of the screen; the strings in front stay put, so the gap to them opens up.
+      Field.prototype.pull = function (dt, ax, py, dx) {
+        var f = this;
+        var g = clamp(Math.round((ax - SPACING / 2) / SPACING), 0, this.strings.length - 1);
+        var side = dx < 0 ? -1 : 1;
+        this.strings.forEach(function (s, i) {
+          var fx, reach;
+          if (i === g) { fx = 1; reach = PULL_Y; }
+          else if ((i - g) * side > 0) { fx = Math.exp(-Math.abs(i - g) / BEHIND_DECAY); reach = DRAG_Y; }
+          else { fx = 0; reach = PULL_Y; }
+          var D = dx * fx;
+          for (var j = 1; j < f.nodes - 1; j++) {
+            var fy = Math.exp(-Math.pow((j * f.dy - py) / reach, 2));
+            var target = D * fy;
+            s.u[j] += (target - s.u[j]) * Math.min(1, dt * PULL_FOLLOW);
+            s.w[j] = 0;
+          }
+        });
+      };
+
+      Field.prototype.strokeStrings = function (color, c) {
+        var ctx = c || this.ctx, f = this;
+        ctx.strokeStyle = color;
+        ctx.lineWidth = 1;
+        this.strings.forEach(function (s) {
+          ctx.beginPath();
+          for (var j = 0; j < f.nodes; j++) {
+            var x = s.x - f.offset + s.u[j], y = j * f.dy;
+            if (j === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+          }
+          ctx.stroke();
+        });
+      };
+
+      // All the dark pixels in one path
+      Field.prototype.paintDarkDots = function () {
+        var ctx = this.ctx, f = this;
+        ctx.fillStyle = this.dark;
+        if (this.pixel) {
+          this.strings.forEach(function (s) {
+            for (var j = 0; j < f.nodes; j++) {
+              var x = s.x - f.offset + s.u[j], y = j * f.dy;
+              ctx.fillRect(x - PIX / 2, y - PIX / 2, PIX, PIX);
+            }
+          });
+          return;
+        }
+        ctx.beginPath();
+        this.strings.forEach(function (s) {
+          for (var j = 0; j < f.nodes; j++) {
+            var x = s.x - f.offset + s.u[j], y = j * f.dy;
+            ctx.moveTo(x + DOT_R, y);
+            ctx.arc(x, y, DOT_R, 0, Math.PI * 2);
+          }
+        });
+        ctx.fill();
+      };
+
+      // Bright pixels, only near the reveal. On the handset screen they are ink, fading with distance.
+      Field.prototype.paintBrightDots = function (px, py, c) {
+        var ctx = c || this.ctx, f = this;
+        this.strings.forEach(function (s) {
+          for (var j = 0; j < f.nodes; j++) {
+            var x = s.x - f.offset + s.u[j], y = j * f.dy;
+            var d = Math.hypot(x - px, y - py);
+            if (d > REVEAL_R * 1.2) continue;
+            var b = Math.min(1, Math.abs(s.w[j]) / 300 + Math.abs(s.u[j]) / 40);
+            b = Math.max(b, 1 - 0.5 * Math.min(1, d / REVEAL_R));
+            if (f.ink) {
+              ctx.globalAlpha = b;
+              ctx.fillStyle = f.ink;
+              ctx.fillRect(x - PIX / 2, y - PIX / 2, PIX, PIX);
+              ctx.globalAlpha = 1;
+              continue;
+            }
+            var grey = f.light ? Math.round(200 - b * 140) : Math.round(60 + b * 100);
+            ctx.fillStyle = "rgb(" + grey + "," + grey + "," + grey + ")";
+            ctx.beginPath();
+            ctx.arc(x, y, DOT_R, 0, Math.PI * 2);
+            ctx.fill();
+          }
+        });
+      };
+
+      // The reveal: a soft, wobbling, unshaped blob around the pointer
+      function blobPath(ctx, cx, cy, t, speed) {
+        var N = 56;
+        ctx.beginPath();
+        for (var i = 0; i <= N; i++) {
+          var th = (i / N) * Math.PI * 2;
+          var wobble = 0.12 * Math.sin(2 * th + t * 1.3) +
+                       0.08 * Math.sin(3 * th - t * 0.9 + 1.7) +
+                       0.05 * Math.sin(5 * th + t * 2.1 + 0.4) +
+                       speed * 0.15 * Math.sin(7 * th - t * 4);
+          var r = REVEAL_R * (1 + wobble);
+          var x = cx + Math.cos(th) * r, y = cy + Math.sin(th) * r;
+          if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+        }
+        ctx.closePath();
+      }
+
+      Field.prototype.draw = function (px, py, reveal, t, speed) {
+        var ctx = this.ctx;
+        if (this.bg) {
+          ctx.fillStyle = this.bg;
+          ctx.fillRect(0, 0, this.W, this.H);
+        } else {
+          ctx.clearRect(0, 0, this.W, this.H);
+        }
+        if (this.lines) this.strokeStrings(this.dark);
+        this.paintDarkDots();
+        if (reveal > 0) {
+          ctx.save();
+          ctx.globalAlpha = reveal === true ? 1 : reveal;   // the light dims as it fades out
+          blobPath(ctx, px, py, t, speed);
+          ctx.clip();
+          this.strokeStrings(this.ink ? this.ink : (this.light ? "rgba(34,36,40,0.14)" : "rgba(255,255,255,0.14)"));
+          this.paintBrightDots(px, py);
+          ctx.restore();
+        }
+      };
+
+      // Trace points between two pointer positions, so a fast move leaves a continuous trace
+      function addTrail(x0, y0, x1, y1, t) {
+        var n = Math.max(1, Math.ceil(Math.hypot(x1 - x0, y1 - y0) / TRAIL_STEP));
+        for (var i = 1; i <= n; i++) trail.push({ x: x0 + (x1 - x0) * i / n, y: y0 + (y1 - y0) * i / n, t: t });
+      }
+
+      // The panel is solid. Where the cursor has been, the strings show through a soft mask that fades with age.
+      Field.prototype.drawTrail = function (pts, px, py, showDots, full) {
+        var ctx = this.ctx, dpr = window.devicePixelRatio || 1;
+        var w = Math.round(this.W * dpr), h = Math.round(this.H * dpr);
+        if (!this.mask || this.mask.width !== w || this.mask.height !== h) {
+          this.mask = document.createElement("canvas");
+          this.mask.width = w; this.mask.height = h;
+          this.layer = document.createElement("canvas");
+          this.layer.width = w; this.layer.height = h;
+        }
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        ctx.clearRect(0, 0, this.W, this.H);
+        if (!pts.length && !full) return;
+        var mctx = this.mask.getContext("2d"), lctx = this.layer.getContext("2d");
+        // 1. the mask: a soft circle for each point, fading with its age
+        mctx.setTransform(1, 0, 0, 1, 0, 0);
+        mctx.clearRect(0, 0, w, h);
+        mctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        pts.forEach(function (p) {
+          if (p.a <= 0) return;
+          var g = mctx.createRadialGradient(p.x, p.y, 0, p.x, p.y, REVEAL_R * 1.5);
+          g.addColorStop(0, "rgba(0,0,0," + p.a + ")");
+          g.addColorStop(0.6, "rgba(0,0,0," + (p.a * 0.8) + ")");
+          g.addColorStop(1, "rgba(0,0,0,0)");
+          mctx.fillStyle = g;
+          mctx.beginPath();
+          mctx.arc(p.x, p.y, REVEAL_R * 1.5, 0, Math.PI * 2);
+          mctx.fill();
+        });
+        // 2. the strings and bright pixels, in the reveal colour
+        lctx.setTransform(1, 0, 0, 1, 0, 0);
+        lctx.clearRect(0, 0, w, h);
+        lctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        this.strokeStrings(this.ink ? this.ink : (this.light ? "rgba(34,36,40,0.14)" : "rgba(255,255,255,0.14)"), lctx);
+        if (showDots) this.paintBrightDots(px, py, lctx);
+        // While dragging, every string shows across the panel
+        if (full) { ctx.drawImage(this.layer, 0, 0, this.W, this.H); return; }
+        // 3. keep only what the mask shows, then paint it
+        lctx.setTransform(1, 0, 0, 1, 0, 0);
+        lctx.globalCompositeOperation = "destination-in";
+        lctx.drawImage(this.mask, 0, 0);
+        lctx.globalCompositeOperation = "source-over";
+        ctx.drawImage(this.layer, 0, 0, this.W, this.H);
+      };
+
+      function substeps(f, dt) {
+        var n = Math.min(20, Math.max(1, Math.ceil(dt / SUB_DT)));
+        for (var i = 0; i < n; i++) f.step(dt / n);
+      }
+
+      function layout() {
+        var r = panel.getBoundingClientRect();
+        PANEL = { left: r.left, top: r.top, width: r.width, height: r.height };
+        if (!panelField) panelField = new Field(sCanvas, PANEL.left, PANEL.top, null);
+        panelField.ox = PANEL.left;
+        panelField.oy = PANEL.top;
+        panelField.resize(r.width, r.height);
+        applyTheme();
+      }
+
+      function inPanel(x, y) {
+        return x >= PANEL.left && x < PANEL.left + PANEL.width &&
+               y >= PANEL.top && y < PANEL.top + PANEL.height;
+      }
+
+      // The prompt sits just beside the cursor, flipping to the left when it would run off the panel
+      function updatePrompt(now) {
+        // no prompt while the cursor is on the description, the links or the status row
+        var onContent = !!(ptr.target && ptr.target.closest && ptr.target.closest(".intro, .contact, .status"));
+        var show = ptr.inPanel && inLightBand(ptr.y) && state === STATE_IDLE && !onContent && performance.now() - enterAt > PROMPT_DELAY_MS;
+        if (show) {
+          var px = ptr.x - PANEL.left, py = ptr.y - PANEL.top;
+          var w = prompt.offsetWidth;
+          var x = px + 18;
+          if (x + w > PANEL.width - 8) x = px - 18 - w;
+          prompt.style.left = Math.max(8, x) + "px";
+          prompt.style.top = (py + 16) + "px";
+        }
+        prompt.classList.toggle("on", show);
+      }
+
+      // The surface drifts left. The strings are kept in world space; the field draws them at (x - offset).
+      // When a string has scrolled a full spacing off the left, it is dropped and a fresh one enters on the right.
+      Field.prototype.scroll = function (dist) {
+        this.offset += dist;
+        while (this.offset >= SPACING) {
+          this.offset -= SPACING;
+          var lastX = this.strings[this.strings.length - 1].x;
+          this.strings.shift();
+          this.strings.forEach(function (s) { s.x -= SPACING; });
+          this.strings.push({ x: lastX, u: new Float64Array(this.nodes), w: new Float64Array(this.nodes) });
+        }
+      };
+
+      // A short two-step square-wave blip, like the point sound in Chrome's dinosaur game.
+      // The audio context is made on the first point, after the player's first click, so browsers allow it.
+      var audioCtx = null;
+      function playPointSound() {
+        try {
+          if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+          if (audioCtx.state === "suspended") audioCtx.resume();
+          var t0 = audioCtx.currentTime;
+          var osc = audioCtx.createOscillator();
+          var gain = audioCtx.createGain();
+          osc.type = "square";
+          osc.frequency.setValueAtTime(880, t0);
+          osc.frequency.setValueAtTime(1320, t0 + 0.07);
+          gain.gain.setValueAtTime(0.0001, t0);
+          gain.gain.exponentialRampToValueAtTime(0.05, t0 + 0.005);
+          gain.gain.setValueAtTime(0.05, t0 + 0.12);
+          gain.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.16);
+          osc.connect(gain);
+          gain.connect(audioCtx.destination);
+          osc.start(t0);
+          osc.stop(t0 + 0.17);
+        } catch (err) {
+          // no audio available: the point still counts
+        }
+      }
+
+      // The colour sets the handset screen can show; the game keeps the first (green)
+      var PALETTES = [
+        { bg: "#c4cfa1", dim: "#aab78c", ink: "#1d2619" },   // handset green
+        { bg: "#141518", dim: "#2e3138", ink: "#f2f3f5" },   // charcoal
+        { bg: "#0066cc", dim: "#2b7ad6", ink: "#ffffff" },   // highlight blue
+        { bg: "#efe9d8", dim: "#dcd3bc", ink: "#3a2e1f" }    // paper
+      ];
+      var palette = 0;
+
+      function applyPalette() {
+        var p = PALETTES[palette];
+        pg.style.setProperty("--pg-bg", p.bg);
+        pg.style.setProperty("--pg-ink", p.ink);
+        if (playField) {
+          playField.bg = p.bg;
+          playField.dark = p.dim;
+          playField.ink = p.ink;
+        }
+      }
+
+window.addEventListener("pointermove", function (e) {
+        var now = performance.now();
+        var prevX = ptr.x, prevY = ptr.y, had = ptr.inPanel;
+        if (ptr.t) {
+          var dt = Math.max(0.008, (now - ptr.t) / 1000);
+          ptr.vx = ptr.vx * 0.6 + ((e.clientX - prevX) / dt) * 0.4;
+          ptr.vy = ptr.vy * 0.6 + ((e.clientY - prevY) / dt) * 0.4;
+        }
+        ptr.x = e.clientX;
+        ptr.y = e.clientY;
+        ptr.t = now;
+        ptr.inPanel = inPanel(ptr.x, ptr.y);
+        ptr.target = e.target;
+
+        // with the score showing, the cursor is still the ball: its dot moves with every pointer move
+        if (state === STATE_PLAY && missed) pgBall.style.transform = "translate(" + ptr.x + "px," + ptr.y + "px)";
+
+        if (state === STATE_IDLE && ptr.inPanel) {
+          if (had) {
+            panelField.pluck(prevX - PANEL.left, ptr.x - PANEL.left, ptr.y - PANEL.top, ptr.vx * bandGain(ptr.y));
+            if (inLightBand(ptr.y)) addTrail(prevX - PANEL.left, prevY - PANEL.top, ptr.x - PANEL.left, ptr.y - PANEL.top, now);
+          } else {
+            if (inLightBand(ptr.y)) trail.push({ x: ptr.x - PANEL.left, y: ptr.y - PANEL.top, t: now });
+            enterAt = now;
+          }
+          lastMove = now;
+        } else if (state === STATE_PLAY) {
+          playField.pluck(prevX, ptr.x, ptr.y, ptr.vx);
+        }
+      });
+
+      // A pull that ends on a link must not also click it, so the click after a launch is swallowed
+      var swallowClick = false;
+      window.addEventListener("pointerdown", function (e) {
+        swallowClick = false;
+        if (state === STATE_IDLE && inPanel(e.clientX, e.clientY)) {
+          state = STATE_PULL;
+          anchor = { x: e.clientX, y: e.clientY };
+          prompt.classList.remove("on");
+        } else if (state === STATE_PLAY && missed && !(e.target.closest && e.target.closest(".dialog"))) {
+          restart();
+        }
+      });
+
+      window.addEventListener("pointerup", function (e) {
+        if (state !== STATE_PULL || !anchor) return;
+        var dx = e.clientX - anchor.x, dy = e.clientY - anchor.y;
+        anchor = null;
+        var dist = Math.hypot(dx, dy);
+        if (dist < 30) { state = STATE_IDLE; return; }     // too small a pull: let go, nothing launches
+
+        // Slingshot: the ball leaves the cursor, heading right, at a speed set by the pull
+        var ux = -dx / dist, uy = -dy / dist;
+        if (ux < 0.25) ux = 0.25;
+        var m = Math.hypot(ux, uy);
+        ux /= m; uy /= m;
+        var speed = clamp(dist * K_LAUNCH, 160, MAX_SPEED);
+        swallowClick = true;
+        startPlay(e.clientX, e.clientY, ux * speed, uy * speed);
+      });
+
+      // The browser cancels a pointer when it starts dragging a link. A cancelled pull is let go, so the next pull works.
+      window.addEventListener("pointercancel", function () {
+        if (state !== STATE_PULL) return;
+        anchor = null;
+        state = STATE_IDLE;
+      });
+
+      // The contact links cover the panel. Dragging one must not start the browser's link drag, which would cancel the pull.
+      window.addEventListener("dragstart", function (e) {
+        if (e.target && e.target.closest && e.target.closest(".panel-dark")) e.preventDefault();
+      });
+      window.addEventListener("click", function (e) {
+        if (!swallowClick) return;
+        swallowClick = false;
+        e.preventDefault();
+        e.stopPropagation();
+      }, true);
+
+      window.addEventListener("keydown", function (e) {
+        if (e.key === "Escape" && state !== STATE_IDLE) exitPlay();
+        if (e.key === " " && state === STATE_PLAY) {
+          e.preventDefault();
+          if (missed) restart();
+        }
+      });
+
+      document.documentElement.addEventListener("pointerleave", function () {
+        ptr.inPanel = false;
+        prompt.classList.remove("on");
+      });
+
+
+      // The light only shows in the empty band: from the bottom of Resume's clickable area to the top of Chat's
+      function lightBandTop() {
+        var el = document.querySelector(".contact .contact-link:nth-child(3)");
+        if (!el) return -Infinity;
+        return el.getBoundingClientRect().bottom - parseFloat(getComputedStyle(el, "::after").bottom);
+      }
+      function inLightBand(y) { return y >= lightBandTop() && y <= lightBandBottom(); }
+      // 1 inside the play area, falling to 0 over BAND_FEATHER px beyond its top and bottom edges
+      function bandGain(y) {
+        var top = lightBandTop(), bottom = lightBandBottom();
+        var d = y < top ? top - y : y > bottom ? y - bottom : 0;
+        return clamp(1 - d / BAND_FEATHER, 0, 1);
+      }
+      function lightBandBottom() {
+        var el = document.querySelector(".status .chat-btn-status");
+        if (!el) return Infinity;
+        return el.getBoundingClientRect().top + parseFloat(getComputedStyle(el, "::after").top);
+      }
+
+      var last = performance.now();
+      function frame(now) {
+        var dt = Math.min(0.05, (now - last) / 1000);
+        last = now;
+        var t = now / 1000;
+        var speed = Math.min(1, Math.hypot(ptr.vx, ptr.vy) / 3000);
+        if (state === STATE_PLAY) {
+          playStep(dt, t, speed);
+        } else {
+          if (state === STATE_PULL) {
+            var dx = clamp(ptr.x - anchor.x, -MAX_PULL, MAX_PULL);
+            panelField.pull(dt, anchor.x - PANEL.left, ptr.y - PANEL.top, dx);
+          }
+          if (state === STATE_IDLE) {
+            panelField.lean(dt, ptr.x - PANEL.left, ptr.y - PANEL.top, ptr.vx, ptr.vy, ptr.inPanel ? performance.now() - ptr.t : Infinity, bandGain(ptr.y));
+          }
+          if (!reduce) substeps(panelField, dt);
+          // the panel is solid; the trace fades out over TRAIL_MS. While pulling, the strings show at the cursor.
+          var tnow = performance.now();
+          while (trail.length && tnow - trail[0].t > TRAIL_MS) trail.shift();
+          var pts = trail.map(function (p) { return { x: p.x, y: p.y, a: 1 - (tnow - p.t) / TRAIL_MS }; });
+          // the light at the cursor: full while it holds, then dims to a resting level and stays on while the cursor is on the panel.
+          // It shows only in the band between Resume's clickable area and Chat's.
+          var inBand = inLightBand(ptr.y);
+          if (ptr.inPanel && inBand && (state === STATE_PULL || state === STATE_IDLE)) {
+            var idle = tnow - lastMove, a = 1;
+            if (state === STATE_IDLE && idle > CURSOR_HOLD_MS) {
+              a = 1 - Math.min(1, (idle - CURSOR_HOLD_MS) / CURSOR_FADE_MS) * (1 - CURSOR_REST);
+            }
+            pts.push({ x: ptr.x - PANEL.left, y: ptr.y - PANEL.top, a: a });
+          }
+          var showDots = ptr.inPanel && inBand && (state === STATE_IDLE || state === STATE_PULL);
+          panelField.drawTrail(pts, ptr.x - PANEL.left, ptr.y - PANEL.top, showDots, state === STATE_PULL);
+          updatePrompt(now);
+        }
+        requestAnimationFrame(frame);
+      }
+
+      layout();
+      fitPlayground();
+      window.addEventListener("resize", function () {
+        layout();
+        if (state === STATE_PLAY) fitPlayground();
+      });
+      requestAnimationFrame(frame);
+    })();
+  </script>
+<script>
+  // Play/pause for the Project EEZ video; the button sits outside the link, so a click only plays or pauses
+  (function () {
+    var v = document.querySelector(".project-video");
+    var b = document.querySelector(".project-play");
+    if (!v || !b) return;
+    var PLAY = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 5v14l12-7z"/></svg>';
+    var PAUSE = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 5h4v14H6zM14 5h4v14h-4z"/></svg>';
+    function sync() {
+      b.innerHTML = v.paused ? PLAY : PAUSE;
+      b.setAttribute("aria-label", v.paused ? "Play video" : "Pause video");
+    }
+    b.addEventListener("click", function () { if (v.paused) v.play(); else v.pause(); });
+    v.addEventListener("play", sync);
+    v.addEventListener("pause", sync);
+    sync();
+  })();
+</script>
+<div class="case-cursor" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7h10v10" /><path d="M7 17 17 7" /></svg><span class="case-cursor-label">View case study</span></div>
+<script>
+  // Over a project window the label follows the pointer; it hides over the play/pause button
+  (function () {
+    var pill = document.querySelector(".case-cursor");
+    if (!pill) return;
+    var last = null;   // the pointer's last position in the viewport
+    function update() {
+      if (!last) { pill.classList.remove("on"); return; }
+      var el = document.elementFromPoint(last.x, last.y);
+      var onWindow = !!(el && el.closest && el.closest(".project-window"));
+      var onPlay = !!(el && el.closest && el.closest(".project-play"));
+      var label = pill.querySelector(".case-cursor-label");
+      if (label) label.textContent = el && el.closest && el.closest(".play-window") ? "Play now" : "View case study";
+      pill.classList.toggle("on", onWindow && !onPlay);
+      pill.style.transform = "translate(" + (last.x + 14) + "px," + (last.y + 14) + "px)";
+    }
+    document.addEventListener("pointermove", function (e) { last = { x: e.clientX, y: e.clientY }; update(); }, { passive: true });
+    document.documentElement.addEventListener("pointerleave", function () { last = null; update(); });
+    // a scroll moves the windows under a pointer that has not moved, so the label is checked again
+    window.addEventListener("scroll", update, { capture: true, passive: true });
+  })();
+</script>
+<script>
+  // The info bar: "Hi, I'm Vibha." is backspaced and typed out again in each language, in turn
+  (function () {
+    var el = document.querySelector(".info-type");
+    if (!el) return;
+    var lines = [
+      { text: "Hi, I'm Vibha.", lang: "en", dir: "ltr" },
+      { text: "مرحباً، أنا فيبها", lang: "ar", dir: "rtl" },
+      { text: "नमस्ते, मैं विभा हूँ।", lang: "hi", dir: "ltr" },
+      { text: "નમસ્તે, હું વિભા છું", lang: "gu", dir: "ltr" }
+    ];
+    var segmenter = window.Intl && Intl.Segmenter ? new Intl.Segmenter(undefined, { granularity: "grapheme" }) : null;
+    function split(t) { return segmenter ? Array.from(segmenter.segment(t), function (x) { return x.segment; }) : Array.from(t); }
+    var index = 0;
+    // Arabic is set from the right edge of the bar and types leftward; the others start at the left
+    function show(line) {
+      el.lang = line.lang; el.dir = line.dir;
+      el.parentElement.style.justifyContent = line.dir === "rtl" ? "flex-end" : "flex-start";
+    }
+    function backspace(chars, done) {
+      if (!chars.length) return done();
+      chars.pop(); el.textContent = chars.join("");
+      setTimeout(function () { backspace(chars, done); }, 45);
+    }
+    function type(line, chars, done) {
+      var all = split(line.text);
+      if (chars.length >= all.length) return done();
+      chars.push(all[chars.length]); el.textContent = chars.join("");
+      setTimeout(function () { type(line, chars, done); }, 70);
+    }
+    function next() {
+      var current = lines[index];
+      index = (index + 1) % lines.length;
+      var line = lines[index];
+      setTimeout(function () {
+        backspace(split(current.text), function () {
+          setTimeout(function () {
+            show(line);
+            type(line, [], function () { setTimeout(next, 2200); });
+          }, 300);
+        });
+      }, 2000);
+    }
+    show(lines[0]);
+    next();
+  })();
+</script>
+<script>
+  // Chat. "Schedule a call" shows a monthly calendar in place of the prompts. Open dates and times come from the
+  // Google Apps Script web app (see Scheduling/Code.gs). Paste its URL below once it is deployed.
+  var SCHEDULE_URL = "PASTE_APPS_SCRIPT_WEB_APP_URL_HERE";
+
+  (function () {
+    var section = document.querySelector(".panel-dark");
+    var btn = document.querySelector(".chat-btn-status");
+    var input = btn.querySelector(".chat-input");
+    var log = document.querySelector(".chat-log");
+    var suggestions = document.querySelector(".chat-suggestions");
+    var sched = document.querySelector(".chat-scheduler");
+
+    var calBox = document.createElement("div");
+    var timesBox = document.createElement("div");
+    var formBox = document.createElement("div");
+    var statusLine = document.createElement("p");
+    statusLine.className = "chat-line";
+    sched.appendChild(calBox);
+    sched.appendChild(timesBox);
+    sched.appendChild(formBox);
+    sched.appendChild(statusLine);
+
+    var today = new Date(); today.setHours(0, 0, 0, 0);
+    var firstMonth = new Date(today.getFullYear(), today.getMonth(), 1);
+    var lastBookable = new Date(today.getTime() + 21 * 86400000);
+    var lastMonth = new Date(lastBookable.getFullYear(), lastBookable.getMonth(), 1);
+    var view = firstMonth;
+    var available = {};
+    var picked = null, pickedSlot = null;
+    var contact = { name: "", email: "" };
+    var awaiting = null; // "name" or "email" while the chat text box is asking for it
+
+    function isOpen() { return section.classList.contains("chatting"); }
+    function open() {
+      if (isOpen()) return;
+      section.classList.add("chatting");
+      btn.setAttribute("aria-expanded", "true");
+      input.focus();
+    }
+    function close() {
+      if (!isOpen()) return;
+      section.classList.remove("chatting");
+      btn.setAttribute("aria-expanded", "false");
+      input.blur();
+    }
+    // Once something is asked or triggered, the prompts go
+    function setAsked() { suggestions.classList.add("asked"); }
+    function scrollDown() { log.scrollTop = log.scrollHeight; }
+    function send(text) {
+      setAsked();
+      var p = document.createElement("p");
+      p.className = "chat-msg me";
+      p.textContent = text;
+      log.appendChild(p);
+      scrollDown();
+    }
+    function line(text) {
+      var p = document.createElement("p");
+      p.className = "chat-line";
+      p.textContent = text;
+      return p;
+    }
+    function chip(label, handler) {
+      var b = document.createElement("button");
+      b.type = "button";
+      b.className = "chat-chip";
+      b.textContent = label;
+      b.addEventListener("click", handler);
+      return b;
+    }
+    function connected() { return SCHEDULE_URL.indexOf("script.google.com") !== -1; }
+    function request(action, query) {
+      var url = SCHEDULE_URL + "?action=" + action + (query ? "&" + query : "");
+      return fetch(url).then(function (r) { return r.json(); });
+    }
+    function ymd(d) {
+      return d.getFullYear() + "-" + ("0" + (d.getMonth() + 1)).slice(-2) + "-" + ("0" + d.getDate()).slice(-2);
+    }
+    function dayLabel(key) {
+      var p = key.split("-").map(Number);
+      return new Date(p[0], p[1] - 1, p[2]).toLocaleDateString(undefined, { weekday: "short", month: "short", day: "numeric" });
+    }
+    function timeLabel(iso) {
+      return new Date(iso).toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" });
+    }
+
+    // Start: load the open dates, then show the calendar
+    function startScheduling() {
+      open();
+      setAsked();
+      suggestions.classList.add("scheduling");
+      picked = null; pickedSlot = null;
+      calBox.style.display = ""; calBox.innerHTML = ""; timesBox.innerHTML = ""; formBox.innerHTML = "";
+      statusLine.textContent = "";
+      if (!connected()) { statusLine.textContent = "Scheduling isn't connected yet."; return; }
+      statusLine.textContent = "Loading dates…";
+      request("days").then(function (data) {
+        available = {};
+        (data.days || []).forEach(function (d) { available[d] = true; });
+        statusLine.textContent = "";
+        renderCal();
+      }).catch(function () {
+        statusLine.textContent = "Couldn't load the dates. Please try again.";
+      });
+    }
+
+    // The monthly calendar: only the open dates can be picked
+    function renderCal() {
+      calBox.innerHTML = "";
+      calBox.className = "cal";
+      calBox.appendChild(line("Pick a date"));
+      var head = document.createElement("div");
+      head.className = "cal-head";
+      var prev = document.createElement("button");
+      prev.type = "button"; prev.className = "cal-nav"; prev.textContent = "‹";
+      prev.disabled = view <= firstMonth;
+      prev.addEventListener("click", function () { view = new Date(view.getFullYear(), view.getMonth() - 1, 1); renderCal(); });
+      var next = document.createElement("button");
+      next.type = "button"; next.className = "cal-nav"; next.textContent = "›";
+      next.disabled = view >= lastMonth;
+      next.addEventListener("click", function () { view = new Date(view.getFullYear(), view.getMonth() + 1, 1); renderCal(); });
+      var title = document.createElement("span");
+      title.textContent = view.toLocaleDateString(undefined, { month: "long", year: "numeric" });
+      head.appendChild(prev); head.appendChild(title); head.appendChild(next);
+      calBox.appendChild(head);
+
+      var grid = document.createElement("div");
+      grid.className = "cal-grid";
+      ["Su", "Mo", "Tu", "We", "Th", "Fr", "Sa"].forEach(function (d) {
+        var h = document.createElement("span");
+        h.className = "cal-dow"; h.textContent = d;
+        grid.appendChild(h);
+      });
+      var y = view.getFullYear(), m = view.getMonth();
+      for (var b = 0; b < new Date(y, m, 1).getDay(); b++) grid.appendChild(document.createElement("span"));
+      var count = new Date(y, m + 1, 0).getDate();
+      for (var dd = 1; dd <= count; dd++) {
+        var key = ymd(new Date(y, m, dd));
+        var day = document.createElement("button");
+        day.type = "button";
+        day.textContent = dd;
+        day.className = "cal-day" + (available[key] ? " open" : "") + (picked === key ? " picked" : "");
+        day.disabled = !available[key];
+        day.addEventListener("click", (function (k) { return function () { pickDate(k); }; })(key));
+        grid.appendChild(day);
+      }
+      calBox.appendChild(grid);
+    }
+
+    // Picking a date: the calendar leaves and the times for that day show
+    function pickDate(key) {
+      picked = key; pickedSlot = null;
+      formBox.innerHTML = "";
+      statusLine.textContent = "";
+      calBox.style.display = "none";
+      timesBox.innerHTML = "";
+
+      var back = document.createElement("button");
+      back.type = "button"; back.className = "chat-back"; back.textContent = "‹ Change date";
+      back.addEventListener("click", showCal);
+      var chips = document.createElement("div");
+      chips.className = "chat-chips";
+      timesBox.appendChild(back);
+      timesBox.appendChild(line("Times on " + dayLabel(key) + " (your time zone)"));
+      timesBox.appendChild(chips);
+      chips.appendChild(line("Loading…"));
+      request("slots", "date=" + encodeURIComponent(key)).then(function (data) {
+        chips.innerHTML = "";
+        var slots = data.slots || [];
+        if (!slots.length) { chips.appendChild(line("No open times on this day.")); return; }
+        slots.forEach(function (s) {
+          var c = chip(timeLabel(s.start), function () { pickTime(s, c, chips); });
+          chips.appendChild(c);
+        });
+      }).catch(function () {
+        chips.innerHTML = "";
+        chips.appendChild(line("Couldn't load the times. Please try again."));
+      });
+    }
+
+    // Back to the calendar from the times
+    function showCal() {
+      pickedSlot = null;
+      timesBox.innerHTML = "";
+      formBox.innerHTML = "";
+      statusLine.textContent = "";
+      calBox.style.display = "";
+      renderCal();
+    }
+
+    // A time is chosen: it is highlighted and Send request appears below it
+    function pickTime(s, c, chips) {
+      chips.querySelectorAll(".chat-chip").forEach(function (x) { x.classList.remove("on"); });
+      c.classList.add("on");
+      pickedSlot = s;
+      formBox.innerHTML = "";
+      statusLine.textContent = "";
+      formBox.appendChild(line(dayLabel(picked) + ", " + timeLabel(s.start)));
+      var submit = document.createElement("button");
+      submit.type = "button"; submit.className = "chat-send"; submit.textContent = "Send request";
+      submit.addEventListener("click", sendRequest);
+      formBox.appendChild(submit);
+      if (!contact.name) askContact("name");
+      else if (!contact.email) askContact("email");
+    }
+
+    // The chat text box asks for the name, then the email
+    function askContact(step) {
+      awaiting = step;
+      input.placeholder = step === "name" ? "Enter your name" : "Enter your email address";
+      open();
+      input.focus();
+    }
+
+    function sendRequest() {
+      if (!pickedSlot) return;
+      if (!contact.name) { askContact("name"); return; }
+      if (!contact.email) { askContact("email"); return; }
+      if (!connected()) { statusLine.textContent = "Scheduling isn't connected yet."; return; }
+      var submit = formBox.querySelector(".chat-send");
+      if (submit) submit.disabled = true;
+      statusLine.textContent = "Sending…";
+      fetch(SCHEDULE_URL, {
+        method: "POST",
+        headers: { "Content-Type": "text/plain;charset=utf-8" },
+        body: JSON.stringify({ start: pickedSlot.start, name: contact.name, email: contact.email, note: "" })
+      }).then(function (r) { return r.json(); }).then(function (res) {
+        if (res.ok) {
+          formBox.innerHTML = "";
+          statusLine.textContent = "Request sent. You'll get a calendar invite at " + contact.email + ".";
+          return;
+        }
+        if (submit) submit.disabled = false;
+        statusLine.textContent = res.error === "taken"
+          ? "That time was just taken. Pick another."
+          : "Something went wrong. Please try again.";
+      }).catch(function () {
+        if (submit) submit.disabled = false;
+        statusLine.textContent = "Something went wrong. Please try again.";
+      });
+    }
+
+    btn.addEventListener("click", function (e) { if (!isOpen()) { e.preventDefault(); open(); } });
+    btn.addEventListener("keydown", function (e) { if (!isOpen() && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); open(); } });
+    input.addEventListener("keydown", function (e) {
+      if (e.key !== "Enter") return;
+      var v = input.value.trim();
+      if (!v) return;
+      if (awaiting === "name") {
+        contact.name = v.slice(0, 100);
+        input.value = "";
+        send(v);
+        askContact("email");
+        return;
+      }
+      if (awaiting === "email") {
+        if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(v)) {
+          statusLine.textContent = "That email doesn't look right. Try again.";
+          return;
+        }
+        contact.email = v.slice(0, 200);
+        input.value = "";
+        statusLine.textContent = "";
+        send(v);
+        awaiting = null;
+        input.placeholder = "Type a message";
+        return;
+      }
+      send(v); input.value = "";
+    });
+    document.querySelectorAll(".chat-suggestions > button").forEach(function (b) {
+      b.addEventListener("click", function () {
+        if (b.dataset.action === "schedule") startScheduling();
+        else send(b.textContent);
+      });
+    });
+    document.querySelector(".chat-close").addEventListener("click", close);
+    window.addEventListener("keydown", function (e) { if (e.key === "Escape") close(); });
+  })();
+</script>
+<script>
+  /* Email button: clicking copies the address. No visible change, the cursor alone shows it can be copied. */
+  (function () {
+    var btn = document.querySelector(".email-btn");
+    if (!btn) return;
+
+    function fallbackCopy(text) {
+      var ta = document.createElement("textarea");
+      ta.value = text;
+      ta.setAttribute("readonly", "");
+      ta.style.position = "fixed";
+      ta.style.opacity = "0";
+      document.body.appendChild(ta);
+      ta.select();
+      try { document.execCommand("copy"); } catch (e) {}
+      document.body.removeChild(ta);
+    }
+
+    btn.addEventListener("click", function (e) {
+      e.stopPropagation();
+      var email = btn.getAttribute("data-email");
+      if (navigator.clipboard && window.isSecureContext) {
+        navigator.clipboard.writeText(email).catch(function () { fallbackCopy(email); });
+      } else {
+        fallbackCopy(email);
+      }
+    });
+  })();
+</script>
+</body>
+</html>

@@ -1,0 +1,642 @@
+<!DOCTYPE html>
+
+<html lang="en">
+<head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1" name="viewport"/>
+<title>Project Spatial Design, case study</title>
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@200;300;400;450;600&amp;display=swap" rel="stylesheet"/>
+<script>
+  // The Project Spatial Design case study is a branch of the home page: opened on its own, it goes to the home page with the case open
+  if (!new URLSearchParams(location.search).get('embed')) location.replace('index.html?case=spatial');
+  else {
+    document.documentElement.className += ' embedded';
+    // scale to fit: the page is drawn at the side panel's width (813px); --fit zooms it to the window width
+    var fitPage = function () { document.documentElement.style.setProperty('--fit', (window.innerWidth / 813).toFixed(4)); };
+    fitPage(); window.addEventListener('resize', fitPage);
+  }
+</script>
+<style>
+    :root {
+      --ink: #161616;
+      --mute: #77776f;
+      --line: #d6d6d0;
+      --panel: #f4f4f0;
+      --ph: #e7e7e2;
+      --accent-ink: #5a48b8;
+      --line-grey: #8c8f94;
+      --chip-bg: var(--ink);
+      --chip-ink: #ffffff;
+      --gutter: 40px;
+    }
+    * { box-sizing: border-box; }
+    html { background: #F8F8F8; }
+    body { margin: 0; color: var(--ink); font-family: Inter, system-ui, sans-serif; font-size: 14pt; line-height: 1.3; }
+    a { color: inherit; text-decoration: none; }
+    h1, h2, h3, p, ol, ul { margin: 0; }
+    img, video { display: block; max-width: 100%; }
+
+    /* ---- wireframe canvas ----
+       Boxes are placed in the units of the revised wireframe (EEZ-WIREFRAME (2).pdf, 612 x 792 pt sheet).
+       --x and --w are percentages of the canvas width. --y, --h are sheet units from the top of the canvas.
+       Landing canvas = the frame, 107.6 units wide, 87.9 units tall.
+       Content canvas = the content column, 92.3 units wide. Its top is sheet y 87.9. */
+    .landing, .content { container-type: inline-size; }
+    .land { --pt: calc(100cqw / 107.6); position: relative; height: calc(87.72 * var(--pt)); }
+    .canvas { --pt: calc(100cqw / 92.3); position: relative; height: calc(846.513 * var(--pt) + 8.7px + calc(51.2px / var(--fit, 1))); }
+    .b { position: absolute; left: calc(var(--x) * 1%); width: calc(var(--w) * 1%); top: calc(var(--y) * var(--pt)); height: calc(var(--h) * var(--pt)); background: none; border-radius: 4px; padding: 4px 0; overflow: hidden; min-width: 0; display: flex; flex-direction: column; }
+    .b.bare { background: none; padding: 0; }
+    .b.line { background: var(--line); padding: 0; border-radius: 0; }
+    .b.blank { background: none; }
+    .b.img { padding: 0; background: var(--ph); }
+    .b.img:not(.phone) { border-radius: 12px; }
+    .b.img img, .b.img video { width: 100%; height: 100%; object-fit: cover; }
+    .b.img video { object-fit: contain; background: #000; }
+    /* product videos: 16:9 frame, solid black bands top and bottom, white beside an iPhone-shaped screen */
+    .b.img.phone { background: none; display: flex; align-items: center; justify-content: center; }
+    /* iPhone 17 Pro frame, drawn in CSS at its proportions (402 x 874 pt, 55 pt corners, 9 pt bezel, 126 x 37 pt Dynamic Island).
+       The video is the screen: it fills the screen width, letterboxed in black top and bottom, with the screen's rounded corners. */
+    .b.img.phone .iphone { position: relative; height: 100%; width: auto; aspect-ratio: 402 / 874; padding: 0; overflow: visible;
+      background: linear-gradient(145deg, #5b5b5f 0%, #232326 35%, #17171a 65%, #3d3d41 100%);
+      border-radius: 13.7% / 6.3%; box-shadow: inset 0 0 0 1px #6c6c71, inset 0 0 0 3px #111113; }
+    .b.img.phone .iphone video { position: absolute; left: 2.24%; top: 1.03%; width: 95.52%; height: 97.94%; z-index: 1;
+      object-fit: contain; background: #000; border-radius: 11.9% / 5.4%; }
+    .b.img.phone .iphone::before { content: ""; position: absolute; z-index: 2; left: 50%; top: 2.29%; width: 31.3%; height: 4.23%;
+      transform: translateX(-50%); background: #000; border-radius: 999px; pointer-events: none; }
+    .b.label { padding: 0; justify-content: center; background: none; }
+    .b.sub { justify-content: center; padding: 0; background: none; }
+    .b.cap { background: none; padding: 0; justify-content: flex-start; }
+    .b.card { background: var(--panel); padding: 0; overflow: visible; }
+    .b.card.nobg { background: none; }
+    .b.card .dataslot { position: absolute; left: calc(1.6 * var(--pt)); top: calc(1.6 * var(--pt)); width: calc(9.7 * var(--pt)); height: calc(3.1 * var(--pt)); border: 1px dashed var(--line-grey); border-radius: 2px; padding: 0 3px; display: flex; align-items: center; background: transparent; }
+    .b.card.nobg .dataslot { background: #fff; }
+    .b.card .detailbg { position: absolute; left: calc(11.3 * var(--pt)); top: 0; width: calc(30.8 * var(--pt)); height: calc(9.4 * var(--pt)); background: none; }
+    .b.card .detail { position: absolute; left: calc(11.3 * var(--pt)); top: calc(1.6 * var(--pt)); width: calc(30.8 * var(--pt)); height: calc(3.1 * var(--pt)); padding: 1px 4px; display: flex; flex-direction: column; overflow: hidden; }
+    .b.card .card-title { position: absolute; left: calc(2.0 * var(--pt)); top: calc(0.4 * var(--pt)); width: calc(38.1 * var(--pt)); height: calc(3.0 * var(--pt)); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; line-height: 1; }
+    .b.card .card-body { position: absolute; left: calc(2.0 * var(--pt)); width: calc(38.1 * var(--pt)); overflow: hidden; }
+
+    /* ---- type styles, as tagged on the wireframe ---- */
+    /* ---- type scale, in points, as set for the case study ----
+       FT 1   24pt   600 (bold) and 300 (regular, class "reg")
+       FT 2   18pt   450 (semibold) and 300 (regular)
+       FT 3   16pt   450 (semibold) and 300 (regular)
+       FT 4   14pt   300 (regular)
+       FT 5   12pt   300 (regular)
+       LABEL  12pt   300, uppercase (class "lab")
+       CAPTION 12pt  300 (class "cap-text") */
+    .ft1 { font-family: Inter, system-ui, sans-serif; font-weight: 600; font-size: 24pt; line-height: 1.2; letter-spacing: -0.01em; }
+    .ft2 { font-family: Inter, system-ui, sans-serif; font-weight: 450; font-size: 18pt; line-height: 1.25; }
+    .ft3 { font-family: Inter, system-ui, sans-serif; font-weight: 450; font-size: 16pt; line-height: 1.25; }
+    .ft4 { font-family: Inter, system-ui, sans-serif; font-weight: 300; font-size: 14pt; line-height: 1.3; }
+    .ft5, .cap-text { font-family: Inter, system-ui, sans-serif; font-weight: 300; font-size: 12pt; line-height: 1.3; }
+    .lab { font-family: Inter, system-ui, sans-serif; font-weight: 300; font-size: 12pt; line-height: 1.3; letter-spacing: 0.08em; text-transform: uppercase; color: var(--mute); }
+    .reg { font-weight: 300 !important; }
+    .ft3.reg { line-height: 1.4; }
+    .b.card .detail .ft3.reg { line-height: 1.25; }
+    .ft2.sub-one, .ft3.sub-one { line-height: 1; }
+    .fit { display: -webkit-box; -webkit-box-orient: vertical; overflow: hidden; }
+    .sub-one { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    ul.plain { list-style: none; padding: 0; }
+    ul.plain li { margin: 0 0 3px; padding-left: 14px; position: relative; font-family: Inter, system-ui, sans-serif; font-weight: 300; font-size: 14pt; line-height: 1.3; }
+    ul.plain li::before { content: "—"; position: absolute; left: 0; color: var(--mute); }
+    strong { font-weight: 300; }
+    sup.ref-sup { font-size: 0.6em; line-height: 0; vertical-align: super; }
+    a, span { font-weight: 300; }
+
+    /* ---- page: sidebar column, then content ---- */
+    .page { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); padding: 0 var(--gutter); container-type: inline-size; }
+    .landing { grid-column: 1 / -1; grid-row: 1; padding: 0; }
+    /* process bar (the section list): its top sits level with the top of the 01 Context box, 12.7 units into the canvas.
+       The canvas is 6/7 of the page, less the content gutters, and 92.3 units wide. */
+    .side { grid-column: 1; grid-row: 2; position: sticky; top: 40vh; align-self: start; height: fit-content; padding-left: 0; padding-right: calc(var(--gutter) / 2); margin-top: calc((100cqw * 6 / 7 - 2 * var(--gutter)) / 92.3 * 12.7); }
+    /* scale: hidden at rest; ticks show while scrolling; names show on hover */
+    .side ol { list-style: none; margin: 0; padding: 0 0 0 8px; border-left: 0; }
+    .side li { position: relative; height: 10px; margin: 0 0 12px; font-size: 10px; line-height: 1.2; color: var(--mute); }
+    .side li a { position: absolute; left: 7px; top: -0.15em; white-space: nowrap; color: inherit; opacity: 0; transition: opacity .4s ease; }
+    .side li::before { content: ""; position: absolute; left: -8px; top: .3em; width: 2.5px; height: 1px; background: var(--line); transition: width .3s ease, background-color .3s ease; }
+    .side li.is-active::before { width: 5px; background: var(--ink); }
+            .side:hover li a, .side:focus-within li a, .side:hover li.is-active a { opacity: 1; }
+    /* collapsed: the list hides and a single button stays, so a click brings the sidebar back */
+    .side-toggle { display: none; align-items: center; justify-content: center; width: 18px; height: 18px; margin: 0 0 14px; padding: 0; border: 0; background: none; color: var(--mute); cursor: pointer; }
+    .side-toggle svg { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+    .side-toggle:hover { color: var(--ink); }
+    .side.is-collapsed .side-toggle { display: inline-flex; }
+    .side.is-collapsed ol { display: none; }
+    .content { grid-column: 2 / -1; grid-row: 2; min-width: 0; padding: 0; }
+    /* in the home page's frame the page is as wide as the video: no scrollbar eats into it */
+    html.embedded { scrollbar-width: none; overflow-x: hidden; }
+    html.embedded::-webkit-scrollbar { display: none; }
+    /* in the home frame the process bar is hidden, but its division stays empty: the page is built on 7 vertical
+       divisions, the landing uses all 7, and everything from 01 Context on uses the 6 on the right (columns 2 to 7) */
+    /* in the home frame the case study's own nav placeholder is removed; the home page's nav stays */
+    html.embedded .topbar { display: none; }
+    /* scale to fit: the whole page is drawn at 813px and zoomed to the window width, so gutters, borders, radii and text all scale together */
+    /* the hidden top bar leaves space above the first title; pull the page up so the title starts at the top of the window */
+    html.embedded .page { width: 813px; zoom: var(--fit, 1); padding-top: 0; margin-top: -53.5px; }
+
+    /* top nav: the homepage nav bar */
+    /* nav colour locked to the home page (its charcoal, #222428) */
+    .topbar { display: flex; align-items: center; gap: 12px; height: 100%; color: #222428; }
+    .nav-links { display: flex; align-items: center; gap: 4px; font-family: "IBM Plex Mono", ui-monospace, monospace; font-size: 12px; line-height: 1; }
+    .nav-links a { position: relative; isolation: isolate; display: inline-flex; align-items: center; height: 18px; padding: 0 6px; border-radius: 4px; color: var(--line-grey); text-decoration: none; font-weight: 400; }
+    .nav-links a::before { content: ""; position: absolute; inset: -4px; z-index: -1; border-radius: 6px; background: color-mix(in srgb, var(--ink) 12%, transparent); opacity: 0; transition: opacity .15s ease; pointer-events: none; }
+    .nav-links a:hover { color: var(--ink); }
+    .nav-links a:hover::before { opacity: 1; }
+    .nav-links a.is-active, .nav-links a.is-active:hover { background: var(--chip-bg); color: var(--chip-ink); }
+    .nav-links a.is-active::before { display: none; }
+    .nav-links a::after { content: ""; position: absolute; left: -2px; right: -2px; top: -11px; bottom: -13px; }
+    .nav-links a:nth-child(1)::after { left: -6px; }
+    .sidebar-toggle { position: relative; isolation: isolate; display: inline-flex; align-items: center; justify-content: center; width: 18px; height: 18px; padding: 0; border: 0; background: none; color: inherit; cursor: pointer; flex-shrink: 0; }
+    .sidebar-toggle svg { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+    .sidebar-toggle::before { content: ""; position: absolute; inset: -5px; z-index: -1; border-radius: 6px; background: color-mix(in srgb, var(--ink) 12%, transparent); opacity: 0; transition: opacity .15s ease; pointer-events: none; }
+    .sidebar-toggle:hover::before { opacity: 1; }
+    .sidebar-toggle::after { content: ""; position: absolute; left: -18px; right: -6px; top: -11px; bottom: -13px; }
+
+    /* ---- chart and figure parts ---- */
+    .sd-chart { position: relative; height: 100%; display: flex; align-items: center; }
+    .sd-band { position: relative; display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); width: 100%; }
+    .sd-panel { position: absolute; left: 0; top: -6px; bottom: -6px; width: 66.667%; background: var(--panel); border-radius: 4px; z-index: 0; }
+    .sd-line { position: absolute; top: 14px; margin-top: -2px; height: 3px; border-radius: 2px; z-index: 0; }
+    .sd-line.on { left: calc(100% / 12); width: 50%; background: var(--accent-ink); }
+    .sd-line.off { left: calc(100% * 7 / 12); width: calc(100% / 3); background: var(--line-grey); }
+    .sd-step { position: relative; z-index: 1; display: flex; flex-direction: column; align-items: center; text-align: center; }
+    .sd-dot { align-self: center; width: 22px; height: 22px; box-sizing: border-box; border-radius: 50%; display: flex; align-items: center; justify-content: center; background: var(--accent-ink); color: #fff; }
+    .sd-dot.e0 { background: #c7bdf0; color: var(--ink); }
+    .sd-dot.e1 { background: #a596e0; color: var(--ink); }
+    .sd-dot.e2 { background: #7c69cc; color: #fff; }
+    .sd-dot.e3 { background: var(--accent-ink); color: #fff; }
+    .sd-step.out .sd-dot { background: #fff; color: var(--mute); border: 1px solid var(--line-grey); }
+    .sd-label { align-self: stretch; margin-top: 3px; font: 300 12pt/1.2 Inter, system-ui, sans-serif; color: var(--ink); white-space: normal; }
+    .sd-step.out .sd-label { color: var(--mute); }
+    .sd-dot svg, .gap-dot svg { display: block; }
+    .gap-chart { position: relative; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); margin-top: auto; }
+    .gap-line { position: absolute; top: 11px; margin-top: -2px; height: 3px; border-radius: 2px; left: 10%; right: 10%; background: linear-gradient(90deg, var(--line-grey) 0 37.5%, var(--accent-ink) 37.5% 100%); }
+    .gap-step { position: relative; z-index: 1; display: flex; flex-direction: column; align-items: center; text-align: center; }
+    .gap-dot { align-self: center; width: 22px; height: 22px; box-sizing: border-box; border-radius: 50%; display: flex; align-items: center; justify-content: center; background: var(--panel); color: var(--ink); border: 1px solid var(--line-grey); }
+    .gap-dot.t3 { background: #7c69cc; border-color: #7c69cc; color: #fff; }
+    .gap-dot.t4 { background: var(--accent-ink); border-color: var(--accent-ink); color: #fff; }
+    .gap-dot.t5 { background: #43339a; border-color: #43339a; color: #fff; }
+    .gap-label { align-self: stretch; margin-top: 3px; font: 300 12pt/1.2 Inter, system-ui, sans-serif; color: var(--ink); white-space: normal; }
+    .gap-brackets { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); margin-top: 6px; }
+    .gap-bracket { position: relative; height: 6px; border: 1px solid; border-top: 0; }
+    .gap-bracket span { position: absolute; top: 9px; left: 0; right: 0; text-align: center; font: 300 12pt/1.2 Inter, system-ui, sans-serif; white-space: nowrap; }
+    .gap-bracket.grey { grid-column: 1 / 3; border-color: var(--line-grey); }
+    .gap-bracket.grey span { color: var(--mute); }
+    .gap-bracket.warm { grid-column: 3 / 6; border-color: var(--accent-ink); }
+    .gap-bracket.warm span { color: var(--accent-ink); }
+    .btn { display: inline-block; border: 1px solid var(--ink); border-radius: 4px; padding: 6px 12px; font-size: 12pt; background: #fff; }
+    .btn:hover { background: var(--ink); color: #fff; }
+    .btn-box { justify-content: center; align-items: center; background: none; }
+    .refs-list { margin: 0; padding: 0; list-style: none; font: 300 12pt/1.3 Inter, system-ui, sans-serif; color: var(--mute); }
+    .refs-list li { margin: 0 0 8px; }
+    .refs-panel[hidden] { display: none; }
+    /* See mapping: small button beside the Service Design heading, 42px hit area */
+    .map-btn { display: flex; align-items: center; justify-content: center; overflow: visible; position: relative; padding: 0; margin: 0;
+      background: #fff; border: 1px solid var(--ink); border-radius: 4px; color: var(--ink); font: 300 calc(1.3150 * var(--pt))/1 Inter, system-ui, sans-serif; white-space: nowrap; cursor: pointer; }
+    .map-btn::before { content: ""; position: absolute; left: 50%; top: 50%; width: max(42px, 100%); height: 42px; transform: translate(-50%, -50%); }
+    .map-btn:hover, .map-btn:focus-visible { background: var(--ink); color: #fff; }
+    /* mapping dialog: white card with title and a 500px-tall carousel image; cross sits 50px above and 50px right of the image corner */
+    .map-dialog { position: fixed; inset: 0; z-index: 1000; background: rgba(0, 0, 0, 0.5); display: flex; align-items: center; justify-content: center; }
+    .map-dialog[hidden], .map-slide[hidden] { display: none; }
+    .map-carousel { display: flex; align-items: center; gap: 24px; }
+    .map-slide { margin: 0; }
+    .map-card { position: relative; background: #fff; border-radius: 11px; box-shadow: 0 17px 42px rgba(0, 0, 0, 0.28); padding: 28px; }
+    .map-head { display: flex; align-items: center; justify-content: space-between; height: 42px; margin-bottom: 14px; }
+    .map-title { margin: 0; font: 400 12.6px/1.3 Inter, system-ui, sans-serif; color: #161616; }
+    .map-frame { position: relative; width: fit-content; }
+    .map-frame img { display: block; height: 350px; width: auto; max-width: 70vw; object-fit: contain; border-radius: 8px; outline: 1px solid #c9c9c9; outline-offset: -1px; }
+    .map-close { flex: none; width: 42px; height: 42px; margin: 0 -14px 0 0; padding: 0; border: 0; background: none; color: #161616; cursor: pointer; display: flex; align-items: center; justify-content: center; }
+    .map-close svg { width: 13px; height: 13px; }
+    .map-nav { flex: none; width: 42px; height: 42px; padding: 0; border: 1px solid #fff; border-radius: 50%; background: none; color: #fff; cursor: pointer; display: flex; align-items: center; justify-content: center; }
+    .map-nav:hover, .map-nav:focus-visible, .map-close:focus-visible { background: #fff; color: #161616; }
+
+    .refs-list a { color: var(--accent-ink); text-decoration: underline; text-underline-offset: 2px; }
+    .after-canvas { padding: 40px 0 0; }
+    .after-canvas section + section { margin-top: 40px; }
+    .footer { display: flex; justify-content: space-between; gap: 24px; flex-wrap: wrap; padding: 28px var(--gutter) 40px; border-top: 1px solid var(--line); font-size: 12pt; letter-spacing: 0.08em; text-transform: uppercase; color: var(--mute); margin-top: 60px; }
+
+    .b.img.contain { background: #fff; }
+    .b.img.contain img { object-fit: contain; }
+
+    /* exact-rebuild */
+    .b.fitbox { padding: 0; overflow: visible; }
+    .b.fitbox > .fit { display: block; overflow: visible; -webkit-line-clamp: none; }
+    .btn-link { display: flex; flex-direction: column; justify-content: center; border: 0; border-radius: 4px; color: #8c8f94; transition: background .15s ease, color .15s ease; }
+    .btn-link:hover, .btn-link:focus-visible { background: color-mix(in srgb, var(--ink) 12%, transparent); color: var(--ink); }
+    .btn-link > .fit { width: 100%; }
+    /* Gallery / Appendix / References: nav-sized (12px text, 26px tall) at any zoom; hit area stays 42px */
+    .btn-link { width: max-content !important; padding: 0 calc(6px / var(--fit, 1)) !important; height: calc(18px / var(--fit, 1)) !important; overflow: visible; }
+    .btn-link > .fit, .btn-link > .fit span { font-size: calc(12px / var(--fit, 1)) !important; line-height: calc(12px / var(--fit, 1)) !important; }
+    .btn-link::before { content: ""; position: absolute; left: 50%; top: 50%; width: max(calc(42px / var(--fit, 1)), 100%); height: calc(42px / var(--fit, 1)); transform: translate(-50%, -50%); }
+    /* the References and Appendix buttons sit 50px below the rule above them, whatever the width */
+    .btn-link.below-rule { top: calc(846.513 * var(--pt) + 8.7px); }
+
+    /* small screens: boxes stack in reading order, no clamping */
+    @media (max-width: 719px) {
+      html.embedded .page { width: auto; zoom: 1; }
+      .page { display: block; padding: 0 var(--gutter); }
+      .landing { padding: 0; }
+      .side { display: none; }
+      .content { padding: 0; }
+      .land, .canvas { height: auto !important; display: flex; flex-direction: column; gap: 14px; }
+      .b, .land .b { position: relative !important; left: auto !important; top: auto !important; width: 100% !important; height: auto !important; min-height: 40px; }
+      .b.img { height: 240px !important; }
+      .b.bare, .b.label, .b.sub, .b.cap { height: auto !important; }
+      .fit, .sub-one { display: block !important; -webkit-line-clamp: none !important; white-space: normal !important; }
+      .b.card .dataslot, .b.card .detail, .b.card .detailbg, .b.card .card-title, .b.card .card-body { position: relative !important; left: auto !important; top: auto !important; width: 100% !important; height: auto !important; }
+      .b.card .detailbg { display: none; }
+      .gap-chart, .gap-brackets { display: none; }
+    }
+    /* ---- dark mode: follows the home page's Dark / Light setting (data-theme on <html>) ---- */
+    html[data-theme="dark"] {
+      --ink: #f0f0f0;
+      --mute: #9a9a94;
+      --line: #3a3a3a;
+      --panel: #1f1f1f;
+      --ph: #2d2d2d;
+      --chip-bg: #f0f0f0;
+      --chip-ink: #161616;
+      background: #1f1f1f;
+      color-scheme: dark;
+    }
+    html[data-theme="dark"] body { background: #1f1f1f; }
+    html[data-theme="dark"] [style*="color:rgb(22, 22, 22)"],
+    html[data-theme="dark"] [style*="color: rgb(22, 22, 22)"],
+    html[data-theme="dark"] [style*="color:#161616"],
+    html[data-theme="dark"] [style*="color: #161616"] { color: var(--ink) !important; }
+    html[data-theme="dark"] [style*="color:rgb(119, 119, 111)"] { color: var(--mute) !important; }
+    html[data-theme="dark"] [style*="color:rgb(0, 0, 0)"] { color: var(--ink) !important; }
+    html[data-theme="dark"] .map-title, html[data-theme="dark"] .map-close { color: #f0f0f0; }
+    html[data-theme="dark"] .b.img.contain, html[data-theme="dark"] .btn, html[data-theme="dark"] .b.card.nobg .dataslot, html[data-theme="dark"] .sd-step .sd-dot { background: #262626; }
+    html[data-theme="dark"] .btn, html[data-theme="dark"] .sd-step .sd-dot { color: var(--ink); }
+    /* the cream step circles keep dark icons: their icons are drawn in the current colour */
+    html[data-theme="dark"] [style*="background:rgb(255, 247, 217)"] { color: #161616 !important; }
+    html[data-theme="dark"] [style*="background:rgb(255, 247, 217)"] img { filter: brightness(0) !important; }
+    /* the icons drawn on the light step circles keep their dark colour (the dark rule above would lighten them) */
+    html[data-theme="dark"] [style*="--y:197.355;--h:2.630;color:#161616"],
+    html[data-theme="dark"] [style*="--y:620.776;--h:2.630;color:#161616"],
+    html[data-theme="dark"] [style*="--x:1.900;--w:2.849;--y:197.355"],
+    html[data-theme="dark"] [style*="--x:8.429;--w:2.849;--y:286.664"],
+    html[data-theme="dark"] [style*="--x:32.886;--w:2.849;--y:286.664"] { color: #161616 !important; }
+    html[data-theme="dark"] [style*="color:rgb(90, 72, 184)"] { color: #a99cff !important; }
+    html[data-theme="dark"] [style*="background:#fff"],
+    html[data-theme="dark"] [style*="background: #fff"],
+    html[data-theme="dark"] .map-card { background: #262626 !important; }
+    html[data-theme="dark"] [style*="background:rgb(242, 242, 242)"] { background: #262626 !important; }
+    html[data-theme="dark"] [style*="background:#e7e7e2"] { background: #2d2d2d !important; }
+    html[data-theme="dark"] [style*="background:#d6d6d0"] { background: #3a3a3a !important; }
+    html[data-theme="dark"] [style*="background:rgb(204, 204, 204)"] { background: #3a3a3a !important; }
+    html[data-theme="dark"] .b.line { background: #3a3a3a; }
+    html[data-theme="dark"] .b.img { background: #2d2d2d; }
+    /* the dialog veil takes the page colour, so the case window does not look darker than the page around it */
+    html[data-theme="dark"] .map-dialog { background: rgba(31, 31, 31, 0.85); }
+
+    /* ---- Project Spatial Design case study: title, subheading, carousel, meta, rule, buttons ---- */
+    .akda-page { --pt: calc(100cqw / 107.6); position: relative; display: flex; flex-direction: column; box-sizing: border-box; padding-top: calc(13.072 * var(--pt)); }
+    .akda-foot { margin-top: auto; }
+    /* the case page never scrolls: it is exactly the height of the window, and its carousel scrolls sideways only */
+    html, body { overflow: hidden; }
+    .akda-title { width: 72.9%; font-size: calc(3.457 * var(--pt)); font-weight: 600; line-height: calc(4.1052 * var(--pt)); letter-spacing: -0.01em; color: var(--ink); }
+    .akda-head { display: flex; align-items: center; justify-content: space-between; gap: calc(3 * var(--pt)); margin-top: calc(1.296 * var(--pt)); }
+    .akda-sub { flex: 1 1 auto; min-width: 0; max-width: 79.5%; font-size: calc(1.9446 * var(--pt)); font-weight: 300; line-height: calc(3.241 * var(--pt)); color: var(--mute); }
+    .akda-carousel { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; margin-top: calc(3 * var(--pt)); margin-right: calc(var(--gutter) * -1); }
+    .akda-controls { flex: none; display: flex; justify-content: flex-end; gap: calc(1.2 * var(--pt)); }
+    .akda-arrow { position: relative; isolation: isolate; width: calc(5 * var(--pt)); height: calc(5 * var(--pt)); padding: 0; border: 0; border-radius: 4px; background: color-mix(in srgb, var(--ink) 8%, transparent); color: var(--ink); cursor: pointer; display: flex; align-items: center; justify-content: center; }
+    .akda-arrow::before { content: ""; position: absolute; left: 50%; top: 50%; width: 42px; height: 42px; transform: translate(-50%, -50%); }
+    .akda-arrow:hover { background: color-mix(in srgb, var(--ink) 16%, transparent); }
+    .akda-arrow svg { width: calc(2.2 * var(--pt)); height: calc(2.2 * var(--pt)); fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+    .akda-track { flex: 1 1 auto; min-height: 0; display: flex; align-items: stretch; gap: calc(1.9 * var(--pt)); overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; padding-right: var(--gutter); }
+    .akda-track::-webkit-scrollbar { display: none; }
+    .akda-card { flex: 0 0 40%; display: flex; flex-direction: column; scroll-snap-align: start; min-width: 0; min-height: 0; }
+    .akda-img { position: relative; flex: 1 1 auto; min-height: 0; border-radius: 12px; overflow: hidden; background: var(--ph); }
+    .akda-img img { width: 100%; height: 100%; object-fit: cover; }
+    .akda-chip { position: absolute; left: calc(1.3 * var(--pt)); top: calc(1.3 * var(--pt)); padding: calc(0.4 * var(--pt)) calc(0.9 * var(--pt)); border-radius: 3px; background: rgba(22, 22, 22, 0.55); color: #fff; font: 400 calc(1.7 * var(--pt))/1 "IBM Plex Mono", ui-monospace, monospace; text-transform: uppercase; letter-spacing: 0.02em; }
+    .akda-rule { margin-top: calc(7 * var(--pt)); height: 1px; background: #cccccc; }
+    .akda-buttons { display: flex; align-items: center; gap: calc(3 * var(--pt)); margin-top: 8.7px; }
+    .akda-btn { position: relative; isolation: isolate; display: inline-flex; align-items: center; height: calc(18px / var(--fit, 1)); padding: 0 calc(6px / var(--fit, 1)); border-radius: 4px; color: #8c8f94; font: 400 calc(12px / var(--fit, 1))/1 "IBM Plex Mono", ui-monospace, monospace; text-decoration: none; white-space: nowrap; }
+    .akda-btn::before { content: ""; position: absolute; left: 50%; top: 50%; width: max(calc(42px / var(--fit, 1)), 100%); height: calc(42px / var(--fit, 1)); transform: translate(-50%, -50%); }
+    .akda-btn:hover, .akda-btn:focus-visible { background: color-mix(in srgb, var(--ink) 12%, transparent); color: var(--ink); }
+    html[data-theme="dark"] .akda-rule { background: #3a3a3a; }
+    .akda-drop { position: relative; }
+    .akda-toggle { border: 0; background: none; cursor: pointer; }
+    .akda-panel { position: absolute; left: 0; bottom: calc(100% + 8px); z-index: 5; display: flex; flex-direction: column; gap: calc(1.2 * var(--pt)); min-width: calc(40 * var(--pt)); padding: calc(2 * var(--pt)) calc(2.4 * var(--pt)); background: #fff; border: 1px solid var(--line); border-radius: 8px; box-shadow: 0 8px 24px rgba(0, 0, 0, 0.12); }
+    .akda-panel[hidden] { display: none; }
+    .akda-panel a { font: 300 calc(1.7533 * var(--pt))/1.3 Inter, system-ui, sans-serif; color: var(--ink); text-decoration: none; white-space: nowrap; }
+    .akda-panel a:hover { text-decoration: underline; text-underline-offset: 2px; }
+    html[data-theme="dark"] .akda-panel { background: #262626; border-color: #3a3a3a; }
+    </style>
+</head>
+<body>
+<div class="page">
+<div class="landing">
+<div class="akda-page">
+
+  <h1 class="akda-title">Designing spatial experiences to align Lifestyle and Productivity with user needs.</h1>
+  <div class="akda-head">
+  <p class="akda-sub">7+ years of interior design and strategy across B2B consulting, independent practice, and in-house teams, pairing spatial planning and research with end-to-end execution on 45+ projects up to 20,000 sq. ft with $10M+ budgets.</p>
+    <div class="akda-controls">
+      <button type="button" class="akda-arrow" id="akda-prev" aria-label="Previous"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg></button>
+      <button type="button" class="akda-arrow" id="akda-next" aria-label="Next"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18l6-6-6-6"/></svg></button>
+    </div>
+  </div>
+
+  <div class="akda-carousel">
+    <div class="akda-track" id="akda-track">
+      <a class="akda-card" href="#" data-series="A" aria-label="Open the gallery, Spatial Design A">
+        <div class="akda-img"><img alt="Spatial Design, A: Residential" src="../Project%20Spatial%20Design/Media/A_Hero.webp"/><span class="akda-chip">Residential</span></div>
+      </a>
+      <a class="akda-card" href="#" data-series="B" aria-label="Open the gallery, Spatial Design B">
+        <div class="akda-img"><img alt="Spatial Design, B: Corporate" src="../Project%20Spatial%20Design/Media/B_Hero.webp"/><span class="akda-chip">Corporate</span></div>
+      </a>
+      <a class="akda-card" href="#" data-series="C" aria-label="Open the gallery, Spatial Design C">
+        <div class="akda-img"><img alt="Spatial Design, C: Residential" src="../Project%20Spatial%20Design/Media/C_Hero.jpeg"/><span class="akda-chip">Residential</span></div>
+      </a>
+      <a class="akda-card" href="#" data-series="D" aria-label="Open the gallery, Spatial Design D">
+        <div class="akda-img"><img alt="Spatial Design, D: Residential" src="../Project%20Spatial%20Design/Media/D_Hero.jpeg"/><span class="akda-chip">Residential</span></div>
+      </a>
+      <a class="akda-card" href="#" data-series="E" aria-label="Open the gallery, Spatial Design E">
+        <div class="akda-img"><img alt="Spatial Design, E: Renovation" src="../Project%20Spatial%20Design/Media/E_Hero.jpg"/><span class="akda-chip">Renovation</span></div>
+      </a>
+    </div>
+  </div>
+
+  <div class="akda-foot">
+  <div class="akda-rule"></div>
+
+  <div class="akda-buttons">
+    <a class="akda-btn" href="https://drive.google.com/drive/folders/1jY7vxAmT3RwS8NXUVykX8fiQOJBI7qY7?usp=sharing" target="_blank" rel="noopener">Tender Set Sample</a>
+    <div class="akda-drop">
+      <button type="button" class="akda-btn akda-toggle" aria-expanded="false" aria-controls="akda-pubs">Publication</button>
+      <div class="akda-panel" id="akda-pubs" hidden>
+        <a href="https://www.architectandinteriorsindia.com/projects/24071-aiexclusive-a-contemporary-home-with-simple-intentions-and-neutral-stance" target="_blank" rel="noopener">Architect &amp; Interiors India</a>
+        <a href="https://www.thedecorjournalindia.com/avadh-utopia" target="_blank" rel="noopener">The Decor Journal India</a>
+      </div>
+    </div>
+    <div class="akda-drop">
+      <button type="button" class="akda-btn akda-toggle" aria-expanded="false" aria-controls="akda-companies">Companies</button>
+      <div class="akda-panel" id="akda-companies" hidden>
+        <a href="https://www.designerscircle.co.in/" target="_blank" rel="noopener">Designer's Circle</a>
+        <a href="https://www.iramsultan.com/" target="_blank" rel="noopener">Iram Sultan Design Studio</a>
+        <a href="https://www.instagram.com/amogh_archidesign/?hl=en" target="_blank" rel="noopener">Amogh Design Studio</a>
+        <a href="https://prdesigngroup.in/" target="_blank" rel="noopener">PR Design Group</a>
+      </div>
+    </div>
+  </div>
+  </div>
+
+</div>
+</div>
+</div>
+
+<script>
+  // The Dark / Light setting comes from the home page: as a ?theme= parameter on load, and as a message when it changes
+  (function () {
+    var root = document.documentElement;
+    var q = new URLSearchParams(location.search).get("theme");
+    if (q === "light" || q === "dark") root.setAttribute("data-theme", q);
+    window.addEventListener("message", function (e) {
+      var d = e.data;
+      if (d && d.type === "theme" && (d.mode === "light" || d.mode === "dark")) root.setAttribute("data-theme", d.mode);
+    });
+  })();
+  // The page fills the frame, and its buttons line up with the email in the left panel: at the bottom of the scroll,
+  // the button text sits 41px (screen) above the frame's bottom edge, the same height as the email above the panel's bottom.
+  (function () {
+    var page = document.querySelector(".akda-page");
+    var foot = document.querySelector(".akda-foot");
+    var btn = document.querySelector(".akda-btn");
+    var EMAIL_FROM_BOTTOM = 41;
+    function zoom() { return page.getBoundingClientRect().width / page.offsetWidth || 1; }
+    function fill() {
+      page.style.minHeight = "0px";
+      foot.style.marginBottom = "0px";
+      var z = zoom();
+      page.style.minHeight = Math.max(0, (window.innerHeight - page.getBoundingClientRect().top) / z) + "px";
+      // two passes: the first move can change the page's height, so the second one settles it
+      for (var pass = 0; pass < 4; pass++) {
+        var docH = document.documentElement.scrollHeight;
+        var r = btn.getBoundingClientRect();
+        var mid = r.top + window.scrollY + r.height / 2;
+        var shift = (docH - EMAIL_FROM_BOTTOM) - mid;
+        var current = parseFloat(foot.style.marginBottom) || 0;
+        foot.style.marginBottom = (current - shift / z) + "px";
+      }
+    }
+    fill();
+    window.addEventListener("load", fill);
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(fill);
+    if ("ResizeObserver" in window) new ResizeObserver(fill).observe(document.documentElement);
+    [100, 400, 1000, 2000].forEach(function (ms) { setTimeout(fill, ms); });
+    window.addEventListener("resize", fill);
+  })();
+  // Publication and Companies: each opens its own list of links, and closes when you click away or press Escape
+  (function () {
+    var toggles = document.querySelectorAll(".akda-toggle");
+    function closeAll(except) {
+      document.querySelectorAll(".akda-panel").forEach(function (p) { if (p !== except) p.hidden = true; });
+      toggles.forEach(function (t) { t.setAttribute("aria-expanded", "false"); });
+    }
+    toggles.forEach(function (t) {
+      t.addEventListener("click", function (e) {
+        e.stopPropagation();
+        var panel = document.getElementById(t.getAttribute("aria-controls"));
+        var open = panel.hidden;
+        closeAll(panel);
+        panel.hidden = !open;
+        t.setAttribute("aria-expanded", String(open));
+      });
+    });
+    document.addEventListener("click", function () { closeAll(null); });
+    document.addEventListener("keydown", function (e) { if (e.key === "Escape") closeAll(null); });
+  })();
+  // Carousel arrows: move the track by one card
+  (function () {
+    var track = document.getElementById("akda-track");
+    function step() { var c = track.querySelector(".akda-card"); return c.getBoundingClientRect().width + parseFloat(getComputedStyle(track).columnGap || 0); }
+    document.getElementById("akda-prev").addEventListener("click", function () { track.scrollBy({ left: -step(), behavior: "smooth" }); });
+    document.getElementById("akda-next").addEventListener("click", function () { track.scrollBy({ left: step(), behavior: "smooth" }); });
+  })();
+</script>
+
+<div class="map-dialog" id="gallery-dialog" role="dialog" aria-modal="true" aria-label="Gallery" hidden>
+  <div class="map-carousel">
+    <button type="button" class="map-nav prev" aria-label="Previous image"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M15 6l-6 6 6 6" stroke="currentColor" stroke-width="1.6" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+      <figure class="map-slide" data-series="A" hidden>
+        <div class="map-card">
+          <div class="map-head"><p class="map-title">Spatial Design A, Residential: hero</p><button type="button" class="map-close" aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="1.6" fill="none" stroke-linecap="round"/></svg></button></div>
+          <div class="map-frame"><img src="../Project%20Spatial%20Design/Media/A_Hero.webp" alt="Spatial Design A, Residential: hero"></div>
+        </div>
+      </figure>
+      <figure class="map-slide" data-series="A" hidden>
+        <div class="map-card">
+          <div class="map-head"><p class="map-title">Spatial Design A, Residential: image 1</p><button type="button" class="map-close" aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="1.6" fill="none" stroke-linecap="round"/></svg></button></div>
+          <div class="map-frame"><img src="../Project%20Spatial%20Design/Media/A1.webp" alt="Spatial Design A, Residential: image 1"></div>
+        </div>
+      </figure>
+      <figure class="map-slide" data-series="A" hidden>
+        <div class="map-card">
+          <div class="map-head"><p class="map-title">Spatial Design A, Residential: image 2</p><button type="button" class="map-close" aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="1.6" fill="none" stroke-linecap="round"/></svg></button></div>
+          <div class="map-frame"><img src="../Project%20Spatial%20Design/Media/A2.webp" alt="Spatial Design A, Residential: image 2"></div>
+        </div>
+      </figure>
+      <figure class="map-slide" data-series="A" hidden>
+        <div class="map-card">
+          <div class="map-head"><p class="map-title">Spatial Design A, Residential: image 3</p><button type="button" class="map-close" aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="1.6" fill="none" stroke-linecap="round"/></svg></button></div>
+          <div class="map-frame"><img src="../Project%20Spatial%20Design/Media/A3.webp" alt="Spatial Design A, Residential: image 3"></div>
+        </div>
+      </figure>
+      <figure class="map-slide" data-series="B" hidden>
+        <div class="map-card">
+          <div class="map-head"><p class="map-title">Spatial Design B, Corporate: hero</p><button type="button" class="map-close" aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="1.6" fill="none" stroke-linecap="round"/></svg></button></div>
+          <div class="map-frame"><img src="../Project%20Spatial%20Design/Media/B_Hero.webp" alt="Spatial Design B, Corporate: hero"></div>
+        </div>
+      </figure>
+      <figure class="map-slide" data-series="B" hidden>
+        <div class="map-card">
+          <div class="map-head"><p class="map-title">Spatial Design B, Corporate: image 1</p><button type="button" class="map-close" aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="1.6" fill="none" stroke-linecap="round"/></svg></button></div>
+          <div class="map-frame"><img src="../Project%20Spatial%20Design/Media/B1.webp" alt="Spatial Design B, Corporate: image 1"></div>
+        </div>
+      </figure>
+      <figure class="map-slide" data-series="B" hidden>
+        <div class="map-card">
+          <div class="map-head"><p class="map-title">Spatial Design B, Corporate: image 2</p><button type="button" class="map-close" aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="1.6" fill="none" stroke-linecap="round"/></svg></button></div>
+          <div class="map-frame"><img src="../Project%20Spatial%20Design/Media/B2.webp" alt="Spatial Design B, Corporate: image 2"></div>
+        </div>
+      </figure>
+      <figure class="map-slide" data-series="C" hidden>
+        <div class="map-card">
+          <div class="map-head"><p class="map-title">Spatial Design C, Residential: hero</p><button type="button" class="map-close" aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="1.6" fill="none" stroke-linecap="round"/></svg></button></div>
+          <div class="map-frame"><img src="../Project%20Spatial%20Design/Media/C_Hero.jpeg" alt="Spatial Design C, Residential: hero"></div>
+        </div>
+      </figure>
+      <figure class="map-slide" data-series="C" hidden>
+        <div class="map-card">
+          <div class="map-head"><p class="map-title">Spatial Design C, Residential: image 1</p><button type="button" class="map-close" aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="1.6" fill="none" stroke-linecap="round"/></svg></button></div>
+          <div class="map-frame"><img src="../Project%20Spatial%20Design/Media/C1.jpeg" alt="Spatial Design C, Residential: image 1"></div>
+        </div>
+      </figure>
+      <figure class="map-slide" data-series="C" hidden>
+        <div class="map-card">
+          <div class="map-head"><p class="map-title">Spatial Design C, Residential: image 3</p><button type="button" class="map-close" aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="1.6" fill="none" stroke-linecap="round"/></svg></button></div>
+          <div class="map-frame"><img src="../Project%20Spatial%20Design/Media/C3.jpeg" alt="Spatial Design C, Residential: image 3"></div>
+        </div>
+      </figure>
+      <figure class="map-slide" data-series="D" hidden>
+        <div class="map-card">
+          <div class="map-head"><p class="map-title">Spatial Design D, Residential: hero</p><button type="button" class="map-close" aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="1.6" fill="none" stroke-linecap="round"/></svg></button></div>
+          <div class="map-frame"><img src="../Project%20Spatial%20Design/Media/D_Hero.jpeg" alt="Spatial Design D, Residential: hero"></div>
+        </div>
+      </figure>
+      <figure class="map-slide" data-series="D" hidden>
+        <div class="map-card">
+          <div class="map-head"><p class="map-title">Spatial Design D, Residential: image 1</p><button type="button" class="map-close" aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="1.6" fill="none" stroke-linecap="round"/></svg></button></div>
+          <div class="map-frame"><img src="../Project%20Spatial%20Design/Media/D1.jpeg" alt="Spatial Design D, Residential: image 1"></div>
+        </div>
+      </figure>
+      <figure class="map-slide" data-series="D" hidden>
+        <div class="map-card">
+          <div class="map-head"><p class="map-title">Spatial Design D, Residential: image 2</p><button type="button" class="map-close" aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="1.6" fill="none" stroke-linecap="round"/></svg></button></div>
+          <div class="map-frame"><img src="../Project%20Spatial%20Design/Media/D2.jpeg" alt="Spatial Design D, Residential: image 2"></div>
+        </div>
+      </figure>
+      <figure class="map-slide" data-series="D" hidden>
+        <div class="map-card">
+          <div class="map-head"><p class="map-title">Spatial Design D, Residential: image 3</p><button type="button" class="map-close" aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="1.6" fill="none" stroke-linecap="round"/></svg></button></div>
+          <div class="map-frame"><img src="../Project%20Spatial%20Design/Media/D3.jpeg" alt="Spatial Design D, Residential: image 3"></div>
+        </div>
+      </figure>
+      <figure class="map-slide" data-series="D" hidden>
+        <div class="map-card">
+          <div class="map-head"><p class="map-title">Spatial Design D, Residential: image 4</p><button type="button" class="map-close" aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="1.6" fill="none" stroke-linecap="round"/></svg></button></div>
+          <div class="map-frame"><img src="../Project%20Spatial%20Design/Media/D4.jpeg" alt="Spatial Design D, Residential: image 4"></div>
+        </div>
+      </figure>
+      <figure class="map-slide" data-series="E" hidden>
+        <div class="map-card">
+          <div class="map-head"><p class="map-title">Spatial Design E, Renovation: hero</p><button type="button" class="map-close" aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="1.6" fill="none" stroke-linecap="round"/></svg></button></div>
+          <div class="map-frame"><img src="../Project%20Spatial%20Design/Media/E_Hero.jpg" alt="Spatial Design E, Renovation: hero"></div>
+        </div>
+      </figure>
+      <figure class="map-slide" data-series="E" hidden>
+        <div class="map-card">
+          <div class="map-head"><p class="map-title">Spatial Design E, Renovation: image 2</p><button type="button" class="map-close" aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="1.6" fill="none" stroke-linecap="round"/></svg></button></div>
+          <div class="map-frame"><img src="../Project%20Spatial%20Design/Media/E2.jpg" alt="Spatial Design E, Renovation: image 2"></div>
+        </div>
+      </figure>
+      <figure class="map-slide" data-series="E" hidden>
+        <div class="map-card">
+          <div class="map-head"><p class="map-title">Spatial Design E, Renovation: image 3</p><button type="button" class="map-close" aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="1.6" fill="none" stroke-linecap="round"/></svg></button></div>
+          <div class="map-frame"><img src="../Project%20Spatial%20Design/Media/E3.jpg" alt="Spatial Design E, Renovation: image 3"></div>
+        </div>
+      </figure>
+      <figure class="map-slide" data-series="E" hidden>
+        <div class="map-card">
+          <div class="map-head"><p class="map-title">Spatial Design E, Renovation: image 4</p><button type="button" class="map-close" aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="1.6" fill="none" stroke-linecap="round"/></svg></button></div>
+          <div class="map-frame"><img src="../Project%20Spatial%20Design/Media/E4.jpg" alt="Spatial Design E, Renovation: image 4"></div>
+        </div>
+      </figure>
+      <figure class="map-slide" data-series="E" hidden>
+        <div class="map-card">
+          <div class="map-head"><p class="map-title">Spatial Design E, Renovation: image 5</p><button type="button" class="map-close" aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="1.6" fill="none" stroke-linecap="round"/></svg></button></div>
+          <div class="map-frame"><img src="../Project%20Spatial%20Design/Media/E5.png" alt="Spatial Design E, Renovation: image 5"></div>
+        </div>
+      </figure>
+    <button type="button" class="map-nav next" aria-label="Next image"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M9 6l6 6-6 6" stroke="currentColor" stroke-width="1.6" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+  </div>
+</div>
+<script>
+(function () {
+  var dlg = document.getElementById('gallery-dialog');
+  var all = [].slice.call(dlg.querySelectorAll('.map-slide'));
+  var slides = all;   // the slides of the series that is open
+  var idx = 0;
+  function show(n) {
+    idx = (n + slides.length) % slides.length;
+    all.forEach(function (s) { s.hidden = true; });
+    slides[idx].hidden = false;
+  }
+  function fitToView() {
+    var top = 0, h = window.innerHeight;
+    try {
+      var fe = window.frameElement;
+      if (fe) {
+        var pr = fe.getBoundingClientRect();
+        top = Math.max(0, -pr.top);
+        h = Math.max(300, Math.min(window.parent.innerHeight, pr.bottom) - Math.max(0, pr.top));
+      }
+    } catch (err) { /* not framed: keep the full viewport */ }
+    dlg.style.top = top + 'px';
+    dlg.style.height = h + 'px';
+  }
+  var opener = null;
+  // a card opens only its own series, starting at that series' hero
+  function openSeries(series, e) {
+    if (e) e.preventDefault();
+    opener = e ? e.currentTarget : null;
+    slides = all.filter(function (s) { return s.getAttribute('data-series') === series; });
+    fitToView();
+    show(0);
+    dlg.hidden = false;
+    dlg.querySelector('.map-close').focus();
+  }
+  function closeDlg() { dlg.hidden = true; if (opener) opener.focus(); }
+  document.querySelectorAll('[data-series]').forEach(function (c) {
+    c.addEventListener('click', function (e) { openSeries(c.getAttribute('data-series'), e); });
+  });
+  dlg.querySelectorAll('.map-close').forEach(function (b) { b.addEventListener('click', closeDlg); });
+  dlg.querySelector('.prev').addEventListener('click', function () { show(idx - 1); });
+  dlg.querySelector('.next').addEventListener('click', function () { show(idx + 1); });
+  dlg.addEventListener('click', function (e) { if (e.target === dlg) closeDlg(); });
+  document.addEventListener('keydown', function (e) {
+    if (dlg.hidden) return;
+    if (e.key === 'Escape') closeDlg();
+    if (e.key === 'ArrowRight') show(idx + 1);
+    if (e.key === 'ArrowLeft') show(idx - 1);
+  });
+  window.addEventListener('resize', function () { if (!dlg.hidden) fitToView(); });
+})();
+</script>
+</body>
+</html>

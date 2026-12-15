@@ -1,0 +1,933 @@
+<!DOCTYPE html>
+
+<html lang="en">
+<head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1" name="viewport"/>
+<title>Project EEZ, case study</title>
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@200;300;400;450;600&amp;display=swap" rel="stylesheet"/>
+<script>
+  // The case study is a branch of the home page: opened on its own, it goes to the home page with the case open
+  if (!new URLSearchParams(location.search).get('embed')) location.replace('index.html?case=eez');
+  else {
+    document.documentElement.className += ' embedded';
+    // scale to fit: the page is drawn at the side panel's width (813px); --fit zooms it to the window width
+    var fitPage = function () { document.documentElement.style.setProperty('--fit', (window.innerWidth / 813).toFixed(4)); };
+    fitPage(); window.addEventListener('resize', fitPage);
+  }
+</script>
+<style>
+    :root {
+      --ink: #161616;
+      --mute: #77776f;
+      --line: #d6d6d0;
+      --panel: #f4f4f0;
+      --ph: #e7e7e2;
+      --accent-ink: #5a48b8;
+      --line-grey: #8c8f94;
+      --chip-bg: var(--ink);
+      --chip-ink: #ffffff;
+      --gutter: 40px;
+    }
+    * { box-sizing: border-box; }
+    html { background: #F8F8F8; }
+    body { margin: 0; color: var(--ink); font-family: Inter, system-ui, sans-serif; font-size: 14pt; line-height: 1.3; }
+    a { color: inherit; text-decoration: none; }
+    h1, h2, h3, p, ol, ul { margin: 0; }
+    img, video { display: block; max-width: 100%; }
+
+    /* ---- wireframe canvas ----
+       Boxes are placed in the units of the revised wireframe (EEZ-WIREFRAME (2).pdf, 612 x 792 pt sheet).
+       --x and --w are percentages of the canvas width. --y, --h are sheet units from the top of the canvas.
+       Landing canvas = the frame, 107.6 units wide, 87.9 units tall.
+       Content canvas = the content column, 92.3 units wide. Its top is sheet y 87.9. */
+    .landing, .content { container-type: inline-size; }
+    .land { --pt: calc(100cqw / 107.6); position: relative; height: calc(87.72 * var(--pt)); }
+    .canvas { --pt: calc(100cqw / 92.3); position: relative; height: calc(846.513 * var(--pt) + 8.7px + calc(51.2px / var(--fit, 1))); }
+    .b { position: absolute; left: calc(var(--x) * 1%); width: calc(var(--w) * 1%); top: calc(var(--y) * var(--pt)); height: calc(var(--h) * var(--pt)); background: none; border-radius: 4px; padding: 4px 0; overflow: hidden; min-width: 0; display: flex; flex-direction: column; }
+    .b.bare { background: none; padding: 0; }
+    .b.line { background: var(--line); padding: 0; border-radius: 0; }
+    .b.blank { background: none; }
+    .b.img { padding: 0; background: var(--ph); }
+    .b.img:not(.phone) { border-radius: 12px; }
+    .b.img img, .b.img video { width: 100%; height: 100%; object-fit: cover; }
+    .b.img video { object-fit: contain; background: #000; }
+    /* product videos: 16:9 frame, solid black bands top and bottom, white beside an iPhone-shaped screen */
+    .b.img.phone { background: none; display: flex; align-items: center; justify-content: center; }
+    /* iPhone 17 Pro frame, drawn in CSS at its proportions (402 x 874 pt, 55 pt corners, 9 pt bezel, 126 x 37 pt Dynamic Island).
+       The video is the screen: it fills the screen width, letterboxed in black top and bottom, with the screen's rounded corners. */
+    .b.img.phone .iphone { position: relative; height: 100%; width: auto; aspect-ratio: 402 / 874; padding: 0; overflow: visible;
+      background: linear-gradient(145deg, #5b5b5f 0%, #232326 35%, #17171a 65%, #3d3d41 100%);
+      border-radius: 13.7% / 6.3%; box-shadow: inset 0 0 0 1px #6c6c71, inset 0 0 0 3px #111113; }
+    .b.img.phone .iphone video { position: absolute; left: 2.24%; top: 1.03%; width: 95.52%; height: 97.94%; z-index: 1;
+      object-fit: contain; background: #000; border-radius: 11.9% / 5.4%; }
+    .b.img.phone .iphone::before { content: ""; position: absolute; z-index: 2; left: 50%; top: 2.29%; width: 31.3%; height: 4.23%;
+      transform: translateX(-50%); background: #000; border-radius: 999px; pointer-events: none; }
+    .b.label { padding: 0; justify-content: center; background: none; }
+    .b.sub { justify-content: center; padding: 0; background: none; }
+    .b.cap { background: none; padding: 0; justify-content: flex-start; }
+    .b.card { background: var(--panel); padding: 0; overflow: visible; }
+    .b.card.nobg { background: none; }
+    .b.card .dataslot { position: absolute; left: calc(1.6 * var(--pt)); top: calc(1.6 * var(--pt)); width: calc(9.7 * var(--pt)); height: calc(3.1 * var(--pt)); border: 1px dashed var(--line-grey); border-radius: 2px; padding: 0 3px; display: flex; align-items: center; background: transparent; }
+    .b.card.nobg .dataslot { background: #fff; }
+    .b.card .detailbg { position: absolute; left: calc(11.3 * var(--pt)); top: 0; width: calc(30.8 * var(--pt)); height: calc(9.4 * var(--pt)); background: none; }
+    .b.card .detail { position: absolute; left: calc(11.3 * var(--pt)); top: calc(1.6 * var(--pt)); width: calc(30.8 * var(--pt)); height: calc(3.1 * var(--pt)); padding: 1px 4px; display: flex; flex-direction: column; overflow: hidden; }
+    .b.card .card-title { position: absolute; left: calc(2.0 * var(--pt)); top: calc(0.4 * var(--pt)); width: calc(38.1 * var(--pt)); height: calc(3.0 * var(--pt)); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; line-height: 1; }
+    .b.card .card-body { position: absolute; left: calc(2.0 * var(--pt)); width: calc(38.1 * var(--pt)); overflow: hidden; }
+
+    /* ---- type styles, as tagged on the wireframe ---- */
+    /* ---- type scale, in points, as set for the case study ----
+       FT 1   24pt   600 (bold) and 300 (regular, class "reg")
+       FT 2   18pt   450 (semibold) and 300 (regular)
+       FT 3   16pt   450 (semibold) and 300 (regular)
+       FT 4   14pt   300 (regular)
+       FT 5   12pt   300 (regular)
+       LABEL  12pt   300, uppercase (class "lab")
+       CAPTION 12pt  300 (class "cap-text") */
+    .ft1 { font-family: Inter, system-ui, sans-serif; font-weight: 600; font-size: 24pt; line-height: 1.2; letter-spacing: -0.01em; }
+    .ft2 { font-family: Inter, system-ui, sans-serif; font-weight: 450; font-size: 18pt; line-height: 1.25; }
+    .ft3 { font-family: Inter, system-ui, sans-serif; font-weight: 450; font-size: 16pt; line-height: 1.25; }
+    .ft4 { font-family: Inter, system-ui, sans-serif; font-weight: 300; font-size: 14pt; line-height: 1.3; }
+    .ft5, .cap-text { font-family: Inter, system-ui, sans-serif; font-weight: 300; font-size: 12pt; line-height: 1.3; }
+    .lab { font-family: Inter, system-ui, sans-serif; font-weight: 300; font-size: 12pt; line-height: 1.3; letter-spacing: 0.08em; text-transform: uppercase; color: var(--mute); }
+    .reg { font-weight: 300 !important; }
+    .ft3.reg { line-height: 1.4; }
+    .b.card .detail .ft3.reg { line-height: 1.25; }
+    .ft2.sub-one, .ft3.sub-one { line-height: 1; }
+    .fit { display: -webkit-box; -webkit-box-orient: vertical; overflow: hidden; }
+    .sub-one { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    ul.plain { list-style: none; padding: 0; }
+    ul.plain li { margin: 0 0 3px; padding-left: 14px; position: relative; font-family: Inter, system-ui, sans-serif; font-weight: 300; font-size: 14pt; line-height: 1.3; }
+    ul.plain li::before { content: "—"; position: absolute; left: 0; color: var(--mute); }
+    strong { font-weight: 300; }
+    sup.ref-sup { font-size: 0.6em; line-height: 0; vertical-align: super; }
+    a, span { font-weight: 300; }
+
+    /* ---- page: sidebar column, then content ---- */
+    .page { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); padding: 0 var(--gutter); container-type: inline-size; }
+    .landing { grid-column: 1 / -1; grid-row: 1; padding: 0; }
+    /* process bar (the section list): its top sits level with the top of the 01 Context box, 12.7 units into the canvas.
+       The canvas is 6/7 of the page, less the content gutters, and 92.3 units wide. */
+    .side { grid-column: 1; grid-row: 2; position: sticky; top: 40vh; align-self: start; height: fit-content; padding-left: 0; padding-right: calc(var(--gutter) / 2); margin-top: calc((100cqw * 6 / 7 - 2 * var(--gutter)) / 92.3 * 12.7); }
+    /* scale: hidden at rest; ticks show while scrolling; names show on hover */
+    .side ol { list-style: none; margin: 0; padding: 0 0 0 8px; border-left: 0; }
+    .side li { position: relative; height: 10px; margin: 0 0 12px; font-size: 10px; line-height: 1.2; color: var(--mute); }
+    .side li a { position: absolute; left: 7px; top: -0.15em; white-space: nowrap; color: inherit; opacity: 0; transition: opacity .4s ease; }
+    .side li::before { content: ""; position: absolute; left: -8px; top: .3em; width: 2.5px; height: 1px; background: var(--line); transition: width .3s ease, background-color .3s ease; }
+    .side li.is-active::before { width: 5px; background: var(--ink); }
+            .side:hover li a, .side:focus-within li a, .side:hover li.is-active a { opacity: 1; }
+    /* collapsed: the list hides and a single button stays, so a click brings the sidebar back */
+    .side-toggle { display: none; align-items: center; justify-content: center; width: 18px; height: 18px; margin: 0 0 14px; padding: 0; border: 0; background: none; color: var(--mute); cursor: pointer; }
+    .side-toggle svg { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+    .side-toggle:hover { color: var(--ink); }
+    .side.is-collapsed .side-toggle { display: inline-flex; }
+    .side.is-collapsed ol { display: none; }
+    .content { grid-column: 2 / -1; grid-row: 2; min-width: 0; padding: 0; }
+    /* in the home page's frame the page is as wide as the video: no scrollbar eats into it */
+    html.embedded { scrollbar-width: none; overflow-x: hidden; }
+    html.embedded::-webkit-scrollbar { display: none; }
+    /* in the home frame the process bar is hidden, but its division stays empty: the page is built on 7 vertical
+       divisions, the landing uses all 7, and everything from 01 Context on uses the 6 on the right (columns 2 to 7) */
+    /* in the home frame the case study's own nav placeholder is removed; the home page's nav stays */
+    html.embedded .topbar { display: none; }
+    /* scale to fit: the whole page is drawn at 813px and zoomed to the window width, so gutters, borders, radii and text all scale together */
+    /* the hidden top bar leaves space above the first title; pull the page up so the title starts at the top of the window */
+    html.embedded .page { width: 813px; zoom: var(--fit, 1); padding-top: 0; margin-top: -53.5px; }
+
+    /* top nav: the homepage nav bar */
+    /* nav colour locked to the home page (its charcoal, #222428) */
+    .topbar { display: flex; align-items: center; gap: 12px; height: 100%; color: #222428; }
+    .nav-links { display: flex; align-items: center; gap: 4px; font-family: "IBM Plex Mono", ui-monospace, monospace; font-size: 12px; line-height: 1; }
+    .nav-links a { position: relative; isolation: isolate; display: inline-flex; align-items: center; height: 18px; padding: 0 6px; border-radius: 4px; color: var(--line-grey); text-decoration: none; font-weight: 400; }
+    .nav-links a::before { content: ""; position: absolute; inset: -4px; z-index: -1; border-radius: 6px; background: color-mix(in srgb, var(--ink) 12%, transparent); opacity: 0; transition: opacity .15s ease; pointer-events: none; }
+    .nav-links a:hover { color: var(--ink); }
+    .nav-links a:hover::before { opacity: 1; }
+    .nav-links a.is-active, .nav-links a.is-active:hover { background: var(--chip-bg); color: var(--chip-ink); }
+    .nav-links a.is-active::before { display: none; }
+    .nav-links a::after { content: ""; position: absolute; left: -2px; right: -2px; top: -11px; bottom: -13px; }
+    .nav-links a:nth-child(1)::after { left: -6px; }
+    .sidebar-toggle { position: relative; isolation: isolate; display: inline-flex; align-items: center; justify-content: center; width: 18px; height: 18px; padding: 0; border: 0; background: none; color: inherit; cursor: pointer; flex-shrink: 0; }
+    .sidebar-toggle svg { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+    .sidebar-toggle::before { content: ""; position: absolute; inset: -5px; z-index: -1; border-radius: 6px; background: color-mix(in srgb, var(--ink) 12%, transparent); opacity: 0; transition: opacity .15s ease; pointer-events: none; }
+    .sidebar-toggle:hover::before { opacity: 1; }
+    .sidebar-toggle::after { content: ""; position: absolute; left: -18px; right: -6px; top: -11px; bottom: -13px; }
+
+    /* ---- chart and figure parts ---- */
+    .sd-chart { position: relative; height: 100%; display: flex; align-items: center; }
+    .sd-band { position: relative; display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); width: 100%; }
+    .sd-panel { position: absolute; left: 0; top: -6px; bottom: -6px; width: 66.667%; background: var(--panel); border-radius: 4px; z-index: 0; }
+    .sd-line { position: absolute; top: 14px; margin-top: -2px; height: 3px; border-radius: 2px; z-index: 0; }
+    .sd-line.on { left: calc(100% / 12); width: 50%; background: var(--accent-ink); }
+    .sd-line.off { left: calc(100% * 7 / 12); width: calc(100% / 3); background: var(--line-grey); }
+    .sd-step { position: relative; z-index: 1; display: flex; flex-direction: column; align-items: center; text-align: center; }
+    .sd-dot { align-self: center; width: 22px; height: 22px; box-sizing: border-box; border-radius: 50%; display: flex; align-items: center; justify-content: center; background: var(--accent-ink); color: #fff; }
+    .sd-dot.e0 { background: #c7bdf0; color: var(--ink); }
+    .sd-dot.e1 { background: #a596e0; color: var(--ink); }
+    .sd-dot.e2 { background: #7c69cc; color: #fff; }
+    .sd-dot.e3 { background: var(--accent-ink); color: #fff; }
+    .sd-step.out .sd-dot { background: #fff; color: var(--mute); border: 1px solid var(--line-grey); }
+    .sd-label { align-self: stretch; margin-top: 3px; font: 300 12pt/1.2 Inter, system-ui, sans-serif; color: var(--ink); white-space: normal; }
+    .sd-step.out .sd-label { color: var(--mute); }
+    .sd-dot svg, .gap-dot svg { display: block; }
+    .gap-chart { position: relative; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); margin-top: auto; }
+    .gap-line { position: absolute; top: 11px; margin-top: -2px; height: 3px; border-radius: 2px; left: 10%; right: 10%; background: linear-gradient(90deg, var(--line-grey) 0 37.5%, var(--accent-ink) 37.5% 100%); }
+    .gap-step { position: relative; z-index: 1; display: flex; flex-direction: column; align-items: center; text-align: center; }
+    .gap-dot { align-self: center; width: 22px; height: 22px; box-sizing: border-box; border-radius: 50%; display: flex; align-items: center; justify-content: center; background: var(--panel); color: var(--ink); border: 1px solid var(--line-grey); }
+    .gap-dot.t3 { background: #7c69cc; border-color: #7c69cc; color: #fff; }
+    .gap-dot.t4 { background: var(--accent-ink); border-color: var(--accent-ink); color: #fff; }
+    .gap-dot.t5 { background: #43339a; border-color: #43339a; color: #fff; }
+    .gap-label { align-self: stretch; margin-top: 3px; font: 300 12pt/1.2 Inter, system-ui, sans-serif; color: var(--ink); white-space: normal; }
+    .gap-brackets { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); margin-top: 6px; }
+    .gap-bracket { position: relative; height: 6px; border: 1px solid; border-top: 0; }
+    .gap-bracket span { position: absolute; top: 9px; left: 0; right: 0; text-align: center; font: 300 12pt/1.2 Inter, system-ui, sans-serif; white-space: nowrap; }
+    .gap-bracket.grey { grid-column: 1 / 3; border-color: var(--line-grey); }
+    .gap-bracket.grey span { color: var(--mute); }
+    .gap-bracket.warm { grid-column: 3 / 6; border-color: var(--accent-ink); }
+    .gap-bracket.warm span { color: var(--accent-ink); }
+    .btn { display: inline-block; border: 1px solid var(--ink); border-radius: 4px; padding: 6px 12px; font-size: 12pt; background: #fff; }
+    .btn:hover { background: var(--ink); color: #fff; }
+    .btn-box { justify-content: center; align-items: center; background: none; }
+    .refs-list { margin: 0; padding: 0; list-style: none; font: 300 12pt/1.3 Inter, system-ui, sans-serif; color: var(--mute); }
+    .refs-list li { margin: 0 0 8px; }
+    .refs-panel[hidden] { display: none; }
+    /* See mapping: small button beside the Service Design heading, 42px hit area */
+    .map-btn { display: flex; align-items: center; justify-content: center; overflow: visible; position: relative; padding: 0; margin: 0;
+      background: #fff; border: 1px solid var(--ink); border-radius: 4px; color: var(--ink); font: 300 calc(1.3150 * var(--pt))/1 Inter, system-ui, sans-serif; white-space: nowrap; cursor: pointer; }
+    .map-btn::before { content: ""; position: absolute; left: 50%; top: 50%; width: max(42px, 100%); height: 42px; transform: translate(-50%, -50%); }
+    .map-btn:hover, .map-btn:focus-visible { background: var(--ink); color: #fff; }
+    /* mapping dialog: white card with title and a 500px-tall carousel image; cross sits 50px above and 50px right of the image corner */
+    .map-dialog { position: fixed; inset: 0; z-index: 1000; background: rgba(0, 0, 0, 0.5); display: flex; align-items: center; justify-content: center; }
+    .map-dialog[hidden], .map-slide[hidden] { display: none; }
+    .map-carousel { display: flex; align-items: center; gap: 24px; }
+    .map-slide { margin: 0; }
+    .map-card { position: relative; background: #fff; border-radius: 11px; box-shadow: 0 17px 42px rgba(0, 0, 0, 0.28); padding: 28px; }
+    .map-head { display: flex; align-items: center; justify-content: space-between; height: 42px; margin-bottom: 14px; }
+    .map-title { margin: 0; font: 400 12.6px/1.3 Inter, system-ui, sans-serif; color: #161616; }
+    .map-frame { position: relative; width: fit-content; }
+    .map-frame img { display: block; height: 350px; width: auto; max-width: 70vw; object-fit: contain; border-radius: 8px; outline: 1px solid #c9c9c9; outline-offset: -1px; }
+    .map-close { flex: none; width: 42px; height: 42px; margin: 0 -14px 0 0; padding: 0; border: 0; background: none; color: #161616; cursor: pointer; display: flex; align-items: center; justify-content: center; }
+    .map-close svg { width: 13px; height: 13px; }
+    .map-nav { flex: none; width: 42px; height: 42px; padding: 0; border: 1px solid #fff; border-radius: 50%; background: none; color: #fff; cursor: pointer; display: flex; align-items: center; justify-content: center; }
+    .map-nav:hover, .map-nav:focus-visible, .map-close:focus-visible { background: #fff; color: #161616; }
+
+    .refs-list a { color: var(--accent-ink); text-decoration: underline; text-underline-offset: 2px; }
+    .after-canvas { padding: 40px 0 0; }
+    .after-canvas section + section { margin-top: 40px; }
+    .footer { display: flex; justify-content: space-between; gap: 24px; flex-wrap: wrap; padding: 28px var(--gutter) 40px; border-top: 1px solid var(--line); font-size: 12pt; letter-spacing: 0.08em; text-transform: uppercase; color: var(--mute); margin-top: 60px; }
+
+    .b.img.contain { background: #fff; }
+    .b.img.contain img { object-fit: contain; }
+
+    /* exact-rebuild */
+    .b.fitbox { padding: 0; overflow: visible; }
+    .b.fitbox > .fit { display: block; overflow: visible; -webkit-line-clamp: none; }
+    .btn-link { display: flex; flex-direction: column; justify-content: center; border: 0; border-radius: 4px; color: #8c8f94; transition: background .15s ease, color .15s ease; }
+    .btn-link:hover, .btn-link:focus-visible { background: color-mix(in srgb, var(--ink) 12%, transparent); color: var(--ink); }
+    .btn-link > .fit { width: 100%; }
+    /* Gallery / Appendix / References: nav-sized (12px text, 26px tall) at any zoom; hit area stays 42px */
+    .btn-link { width: max-content !important; padding: 0 calc(6px / var(--fit, 1)) !important; height: calc(18px / var(--fit, 1)) !important; overflow: visible; }
+    .btn-link > .fit, .btn-link > .fit span { font-size: calc(12px / var(--fit, 1)) !important; line-height: calc(12px / var(--fit, 1)) !important; }
+    .btn-link::before { content: ""; position: absolute; left: 50%; top: 50%; width: max(calc(42px / var(--fit, 1)), 100%); height: calc(42px / var(--fit, 1)); transform: translate(-50%, -50%); }
+    /* the References and Appendix buttons sit 50px below the rule above them, whatever the width */
+    .btn-link.below-rule { top: calc(846.513 * var(--pt) + 8.7px); }
+
+    /* small screens: boxes stack in reading order, no clamping */
+    @media (max-width: 719px) {
+      html.embedded .page { width: auto; zoom: 1; }
+      .page { display: block; padding: 0 var(--gutter); }
+      .landing { padding: 0; }
+      .side { display: none; }
+      .content { padding: 0; }
+      .land, .canvas { height: auto !important; display: flex; flex-direction: column; gap: 14px; }
+      .b, .land .b { position: relative !important; left: auto !important; top: auto !important; width: 100% !important; height: auto !important; min-height: 40px; }
+      .b.img { height: 240px !important; }
+      .b.bare, .b.label, .b.sub, .b.cap { height: auto !important; }
+      .fit, .sub-one { display: block !important; -webkit-line-clamp: none !important; white-space: normal !important; }
+      .b.card .dataslot, .b.card .detail, .b.card .detailbg, .b.card .card-title, .b.card .card-body { position: relative !important; left: auto !important; top: auto !important; width: 100% !important; height: auto !important; }
+      .b.card .detailbg { display: none; }
+      .gap-chart, .gap-brackets { display: none; }
+    }
+    /* ---- dark mode: follows the home page's Dark / Light setting (data-theme on <html>) ---- */
+    html[data-theme="dark"] {
+      --ink: #f0f0f0;
+      --mute: #9a9a94;
+      --line: #3a3a3a;
+      --panel: #1f1f1f;
+      --ph: #2d2d2d;
+      --chip-bg: #f0f0f0;
+      --chip-ink: #161616;
+      background: #1f1f1f;
+      color-scheme: dark;
+    }
+    html[data-theme="dark"] body { background: #1f1f1f; }
+    html[data-theme="dark"] [style*="color:rgb(22, 22, 22)"],
+    html[data-theme="dark"] [style*="color: rgb(22, 22, 22)"],
+    html[data-theme="dark"] [style*="color:#161616"],
+    html[data-theme="dark"] [style*="color: #161616"] { color: var(--ink) !important; }
+    html[data-theme="dark"] [style*="color:rgb(119, 119, 111)"] { color: var(--mute) !important; }
+    html[data-theme="dark"] [style*="color:rgb(0, 0, 0)"] { color: var(--ink) !important; }
+    html[data-theme="dark"] .map-title, html[data-theme="dark"] .map-close { color: #f0f0f0; }
+    html[data-theme="dark"] .b.img.contain, html[data-theme="dark"] .btn, html[data-theme="dark"] .b.card.nobg .dataslot, html[data-theme="dark"] .sd-step .sd-dot { background: #262626; }
+    html[data-theme="dark"] .btn, html[data-theme="dark"] .sd-step .sd-dot { color: var(--ink); }
+    /* the cream step circles keep dark icons: their icons are drawn in the current colour */
+    html[data-theme="dark"] [style*="background:rgb(255, 247, 217)"] { color: #161616 !important; }
+    html[data-theme="dark"] [style*="background:rgb(255, 247, 217)"] img { filter: brightness(0) !important; }
+    /* the icons drawn on the light step circles keep their dark colour (the dark rule above would lighten them) */
+    html[data-theme="dark"] [style*="--y:197.355;--h:2.630;color:#161616"],
+    html[data-theme="dark"] [style*="--y:620.776;--h:2.630;color:#161616"],
+    html[data-theme="dark"] [style*="--x:1.900;--w:2.849;--y:197.355"],
+    html[data-theme="dark"] [style*="--x:8.429;--w:2.849;--y:286.664"],
+    html[data-theme="dark"] [style*="--x:32.886;--w:2.849;--y:286.664"] { color: #161616 !important; }
+    html[data-theme="dark"] [style*="color:rgb(90, 72, 184)"] { color: #a99cff !important; }
+    html[data-theme="dark"] [style*="background:#fff"],
+    html[data-theme="dark"] [style*="background: #fff"],
+    html[data-theme="dark"] .map-card { background: #262626 !important; }
+    html[data-theme="dark"] [style*="background:rgb(242, 242, 242)"] { background: #262626 !important; }
+    html[data-theme="dark"] [style*="background:#e7e7e2"] { background: #2d2d2d !important; }
+    html[data-theme="dark"] [style*="background:#d6d6d0"] { background: #3a3a3a !important; }
+    html[data-theme="dark"] [style*="background:rgb(204, 204, 204)"] { background: #3a3a3a !important; }
+    html[data-theme="dark"] .b.line { background: #3a3a3a; }
+    html[data-theme="dark"] .b.img { background: #2d2d2d; }
+    /* the dialog veil takes the page colour, so the case window does not look darker than the page around it */
+    html[data-theme="dark"] .map-dialog { background: rgba(31, 31, 31, 0.85); }
+  </style>
+</head>
+<body>
+<div class="page">
+<nav aria-label="Sections" class="side">
+<button aria-expanded="false" aria-label="Expand sidebar" class="side-toggle" type="button">
+<svg aria-hidden="true" viewBox="0 0 24 24"><rect height="18" rx="2" width="18" x="3" y="3"></rect><path d="M9 3v18"></path></svg>
+</button>
+<ol>
+<li><a href="#context">Context</a></li><li><a href="#question">Starting question</a></li><li><a href="#turning">Market Research</a></li><li><a href="#problem">The Gap</a></li><li><a href="#tested">Service Design</a></li><li><a href="#ia">Product Design</a></li><li><a href="#final">Brand Design</a></li><li><a href="#testing">Testing</a></li><li><a href="#impact">Learnings</a></li></ol>
+</nav>
+
+<!-- ============ LANDING: the frame ============ -->
+<div class="landing">
+<div class="land" id="hero">
+
+  <!-- NAV BAR: the home page nav, same markup and classes -->
+  <div class="b bare" style="--x:0;--w:21.2;--y:3.9;--h:2.4"><header class="topbar">
+    <button type="button" class="sidebar-toggle" aria-label="Collapse sidebar" aria-expanded="true">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><rect width="18" height="18" x="3" y="3" rx="2"/><path d="M9 3v18"/></svg>
+    </button>
+    <nav class="nav-links">
+      <a href="index.html" class="is-active" aria-current="page">Work</a>
+      <a href="index.html">Play</a>
+      <a href="index.html">About</a>
+    </nav>
+  </header></div>
+
+  <!-- TITLE, SUB-HEADING, HERO, META, DIVIDER: placed from the Framer layout -->
+<div class="b bare fitbox" style="--x:0.000;--w:72.892;--y:13.072;--h:12.316"><p class="fit" style="font-size:calc(3.4570 * var(--pt));font-weight:600;line-height:calc(4.1052 * var(--pt))"><span style="font-size:calc(3.4570 * var(--pt));font-weight:600;letter-spacing:-0.01em;color:rgb(22, 22, 22)">Designed to intervene in human behavior at the moment of socially engineered fraud where most breaches start.</span></p></div>
+<div class="b bare fitbox" style="--x:0.000;--w:79.518;--y:26.684;--h:5.402"><p class="fit" style="font-size:calc(1.9446 * var(--pt));font-weight:300;line-height:calc(3.2410 * var(--pt))"><span style="font-size:calc(1.9446 * var(--pt));font-weight:300;color:rgb(119, 119, 111)">EEZ pairs behavioral awareness and real-time fraud checks with crisis guidance to help financial institutions protect digitally native users before, during, and after an attempt.</span></p></div>
+<div class="b bare fitbox" style="--x:3.213;--w:11.446;--y:75.082;--h:7.130"><p class="fit" style="font-size:calc(1.5124 * var(--pt));font-weight:400;line-height:calc(2.5928 * var(--pt))"><span style="font-size:calc(1.5124 * var(--pt));font-weight:400;color:rgb(22, 22, 22)">Financial fraud security Masters capstone</span></p></div>
+<div class="b bare fitbox" style="--x:23.795;--w:11.847;--y:75.082;--h:7.130"><p class="fit" style="font-size:calc(1.5124 * var(--pt));font-weight:300;line-height:calc(2.5928 * var(--pt))"><span style="font-size:calc(1.5124 * var(--pt));color:rgb(22, 22, 22)">Product strategist<br></span><span style="font-size:calc(1.5124 * var(--pt));color:rgb(22, 22, 22)">Mixed Methods Researcher</span></p></div>
+<div class="b bare fitbox" style="--x:44.829;--w:19.478;--y:75.082;--h:7.130"><p class="fit" style="font-size:calc(1.5124 * var(--pt));font-weight:400;line-height:calc(2.5928 * var(--pt))"><span style="font-size:calc(1.5124 * var(--pt));font-weight:400;color:rgb(22, 22, 22)">Qualtrics, MS Excel, Figma, Claude Code, Lovable, ChatGPT, GitHub and Vercel</span></p></div>
+<div class="b bare fitbox" style="--x:73.695;--w:6.426;--y:75.082;--h:2.593"><p class="fit" style="font-size:calc(1.5124 * var(--pt));font-weight:300;line-height:calc(2.5928 * var(--pt))"><span style="font-size:calc(1.5124 * var(--pt));color:rgb(22, 22, 22)">5 Months</span></p></div>
+<div class="b bare fitbox" style="--x:89.357;--w:10.643;--y:75.082;--h:7.130"><p class="fit" style="font-size:calc(1.5124 * var(--pt));font-weight:400;line-height:calc(2.5928 * var(--pt))"><span style="font-size:calc(1.5124 * var(--pt));font-weight:400;color:rgb(22, 22, 22)">Vibha Tourani<br></span><span style="font-size:calc(1.5124 * var(--pt));font-weight:400;color:rgb(22, 22, 22)">Kavya, Shrishti, Kareena</span></p></div>
+<div class="b line" style="--x:0.000;--w:100.000;--y:87.614;--h:0.108;background:rgb(204, 204, 204)"></div>
+<div class="b img" style="--x:0.000;--w:100.000;--y:37.487;--h:32.194"><img alt="EEZ app on a phone, with the tagline: keeping it simple" src="../Project%20EEZ/Media/Hero%282%29.png?v=3"/></div>
+<div class="b bare" style="--x:0.000;--w:2.410;--y:75.082;--h:2.593;color:#161616"><svg viewBox="0 0 256 256" aria-hidden="true" fill="currentColor" style="display:block;width:100%;height:100%"><path d="M32,64a8,8,0,0,1,8-8H216a8,8,0,0,1,0,16H40A8,8,0,0,1,32,64Zm8,48H168a8,8,0,0,0,0-16H40a8,8,0,0,0,0,16Zm176,24H40a8,8,0,0,0,0,16H216a8,8,0,0,0,0-16Zm-48,40H40a8,8,0,0,0,0,16H168a8,8,0,0,0,0-16Z"/></svg></div>
+<div class="b bare" style="--x:20.683;--w:2.410;--y:75.082;--h:2.593;color:#161616"><svg viewBox="0 0 256 256" aria-hidden="true" fill="currentColor" style="display:block;width:100%;height:100%"><path d="M224,40V76a8,8,0,0,1-16,0V48H180a8,8,0,0,1,0-16h36A8,8,0,0,1,224,40Zm-8,132a8,8,0,0,0-8,8v28H180a8,8,0,0,0,0,16h36a8,8,0,0,0,8-8V180A8,8,0,0,0,216,172ZM76,208H48V180a8,8,0,0,0-16,0v36a8,8,0,0,0,8,8H76a8,8,0,0,0,0-16ZM40,84a8,8,0,0,0,8-8V48H76a8,8,0,0,0,0-16H40a8,8,0,0,0-8,8V76A8,8,0,0,0,40,84Zm136,92a8,8,0,0,1-6.41-3.19,52,52,0,0,0-83.2,0,8,8,0,1,1-12.8-9.62A67.94,67.94,0,0,1,101,141.51a40,40,0,1,1,53.94,0,67.94,67.94,0,0,1,27.43,21.68A8,8,0,0,1,176,176Zm-48-40a24,24,0,1,0-24-24A24,24,0,0,0,128,136Z"/></svg></div>
+<div class="b bare" style="--x:41.516;--w:2.410;--y:75.082;--h:2.593;color:#161616"><svg viewBox="0 0 256 256" aria-hidden="true" fill="currentColor" style="display:block;width:100%;height:100%"><path d="M230.91,172A8,8,0,0,1,228,182.91l-96,56a8,8,0,0,1-8.06,0l-96-56A8,8,0,0,1,36,169.09l92,53.65,92-53.65A8,8,0,0,1,230.91,172ZM220,121.09l-92,53.65L36,121.09A8,8,0,0,0,28,134.91l96,56a8,8,0,0,0,8.06,0l96-56A8,8,0,1,0,220,121.09ZM24,80a8,8,0,0,1,4-6.91l96-56a8,8,0,0,1,8.06,0l96,56a8,8,0,0,1,0,13.82l-96,56a8,8,0,0,1-8.06,0l-96-56A8,8,0,0,1,24,80Zm23.88,0L128,126.74,208.12,80,128,33.26Z"/></svg></div>
+<div class="b bare" style="--x:70.382;--w:2.309;--y:75.082;--h:2.485;color:#161616"><svg viewBox="0 0 256 256" aria-hidden="true" fill="currentColor" style="display:block;width:100%;height:100%"><path d="M128,24A104,104,0,1,0,232,128,104.11,104.11,0,0,0,128,24Zm0,192a88,88,0,1,1,88-88A88.1,88.1,0,0,1,128,216Zm64-88a8,8,0,0,1-8,8H147.31l26.35,26.34a8,8,0,0,1-11.32,11.32l-40-40A8,8,0,0,1,128,120h56A8,8,0,0,1,192,128Z"/></svg></div>
+<div class="b bare" style="--x:86.044;--w:2.410;--y:75.082;--h:2.593;color:#161616"><svg viewBox="0 0 256 256" aria-hidden="true" fill="currentColor" style="display:block;width:100%;height:100%"><path d="M244.8,150.4a8,8,0,0,1-11.2-1.6A51.6,51.6,0,0,0,192,128a8,8,0,0,1-7.37-4.89,8,8,0,0,1,0-6.22A8,8,0,0,1,192,112a24,24,0,1,0-23.24-30,8,8,0,1,1-15.5-4A40,40,0,1,1,219,117.51a67.94,67.94,0,0,1,27.43,21.68A8,8,0,0,1,244.8,150.4ZM190.92,212a8,8,0,1,1-13.84,8,57,57,0,0,0-98.16,0,8,8,0,1,1-13.84-8,72.06,72.06,0,0,1,33.74-29.92,48,48,0,1,1,58.36,0A72.06,72.06,0,0,1,190.92,212ZM128,176a32,32,0,1,0-32-32A32,32,0,0,0,128,176ZM72,120a8,8,0,0,0-8-8A24,24,0,1,1,87.24,82a8,8,0,1,0,15.5-4A40,40,0,1,0,37,117.51,67.94,67.94,0,0,0,9.6,139.19a8,8,0,1,0,12.8,9.61A51.6,51.6,0,0,1,64,128,8,8,0,0,0,72,120Z"/></svg></div>
+</div>
+</div>
+
+<!-- ============ CONTENT: the case study, placed from the Framer layout ============ -->
+<main class="content">
+<div class="canvas">
+<div class="b bare" style="--x:0.949;--w:22.082;--y:600.943;--h:34.086;background:rgb(242, 242, 242);opacity:0.1"></div>
+<div class="b bare" style="--x:23.032;--w:22.082;--y:600.943;--h:34.086;background:rgb(242, 242, 242);opacity:0.5"></div>
+<div class="b bare" style="--x:45.114;--w:22.082;--y:600.943;--h:34.086;background:rgb(242, 242, 242);opacity:1"></div>
+<div class="b bare" style="--x:4.274;--w:15.434;--y:599.847;--h:3.288;background:#fff;border:1px solid rgb(90, 72, 184);border-radius:999px"></div>
+<div class="b bare" style="--x:28.374;--w:11.872;--y:599.847;--h:3.288;background:#fff;border:1px solid rgb(90, 72, 184);border-radius:999px"></div>
+<div class="b bare" style="--x:50.219;--w:11.872;--y:599.847;--h:3.288;background:#fff;border:1px solid rgb(90, 72, 184);border-radius:999px"></div>
+<div class="b bare" style="--x:1.069;--w:22.082;--y:266.769;--h:34.086;background:rgb(242, 242, 242);opacity:0.1"></div>
+<div class="b bare" style="--x:23.151;--w:26.95;--y:266.769;--h:34.086;background:rgb(242, 242, 242);opacity:0.5"></div>
+<div class="b bare" style="--x:50.101;--w:19.827;--y:266.769;--h:34.086;background:rgb(242, 242, 242);opacity:1"></div>
+<div class="b bare" style="--x:6.174;--w:11.872;--y:265.673;--h:3.288;background:#fff;border:1px solid rgb(90, 72, 184);border-radius:999px"></div>
+<div class="b bare" style="--x:30.749;--w:11.872;--y:265.673;--h:3.288;background:#fff;border:1px solid rgb(90, 72, 184);border-radius:999px"></div>
+<div class="b bare" style="--x:54.137;--w:11.872;--y:265.673;--h:3.288;background:#fff;border:1px solid rgb(90, 72, 184);border-radius:999px"></div>
+<div class="b bare line" style="--x:0.000;--w:100.000;--y:846.513;--h:0.110;background:#d6d6d0"></div>
+<div class="b bare line" style="--x:0.000;--w:100.000;--y:740.548;--h:0.110;background:#d6d6d0"></div>
+<div class="b bare" style="--x:54.289;--w:45.711;--y:680.388;--h:13.259;background:#e7e7e2;border:1px solid rgb(90, 72, 184);border-radius:12px"></div>
+<div class="b bare" style="--x:54.289;--w:45.711;--y:664.279;--h:13.040;background:#e7e7e2;border:1px solid rgb(90, 72, 184);border-radius:12px"></div>
+<div class="b bare" style="--x:0.000;--w:17.927;--y:703.181;--h:15.013;border:1px solid rgb(90, 72, 184);border-radius:12px"></div>
+<div class="b bare" style="--x:27.309;--w:17.927;--y:703.181;--h:15.013;border:1px solid rgb(90, 72, 184);border-radius:12px"></div>
+<div class="b img" style="--x:0.000;--w:48.320;--y:664.279;--h:29.368;border-radius:12px"><img alt="Testing with students" src="../Project%20EEZ/case-study/assets/media/testing-2.jpg" style="object-position: left center"/></div>
+<div class="b bare" style="--x:54.738;--w:17.927;--y:703.181;--h:15.013;border:1px solid rgb(90, 72, 184);border-radius:12px"></div>
+<div class="b bare" style="--x:0.000;--w:17.927;--y:719.508;--h:15.013;border:1px solid rgb(90, 72, 184);border-radius:12px"></div>
+<div class="b bare" style="--x:27.309;--w:17.927;--y:719.508;--h:15.013;border:1px solid rgb(90, 72, 184);border-radius:12px"></div>
+<div class="b bare" style="--x:54.738;--w:17.927;--y:719.508;--h:15.013;border:1px solid rgb(90, 72, 184);border-radius:12px"></div>
+<div class="b bare" style="--x:82.042;--w:17.958;--y:703.181;--h:15.013;border:1px solid rgb(90, 72, 184);border-radius:12px"></div>
+<div class="b img" style="--x:47.370;--w:52.630;--y:792.927;--h:42.627"><img alt="EEZ team presenting the project" src="../Project%20EEZ/case-study/assets/media/learning.jpg"/></div>
+<div class="b img" style="--x:49.982;--w:50.018;--y:517.551;--h:21.478;background:#563EF1;border:1px solid rgb(90, 72, 184);border-radius:12px"><img alt="EEZ logo" src="../Project%20EEZ/Media/Logo.png" style="object-fit: contain"/></div>
+<div class="b img" style="--x:49.982;--w:50.018;--y:542.426;--h:21.478;border:1px solid rgb(90, 72, 184);border-radius:12px"><img alt="EEZ social creatives" src="../Project%20EEZ/case-study/assets/media/social-creatives.jpg" style="object-position: center top; transform: scale(1.25); transform-origin: center top"/></div>
+<div class="b bare line" style="--x:0.000;--w:100.000;--y:640.391;--h:0.110;background:#d6d6d0"></div>
+<div class="b bare" style="--x:14.488;--w:17.096;--y:621.981;--h:0.110;background:rgb(140, 143, 148)"></div>
+<div class="b bare" style="--x:36.807;--w:16.740;--y:621.981;--h:0.110;background:rgb(140, 143, 148)"></div>
+<div class="b bare" style="--x:9.264;--w:5.343;--y:619.570;--h:4.931;background:rgb(255, 247, 217);border:1px solid #8c8f94;border-radius:50%"></div>
+<div class="b bare" style="--x:31.584;--w:5.343;--y:619.570;--h:4.931;background:rgb(190, 217, 165);border:1px solid rgb(140, 143, 148);border-radius:50%"></div>
+<div class="b bare" style="--x:53.488;--w:5.343;--y:619.570;--h:4.931;background:rgb(102, 150, 57);border:1px solid rgb(140, 143, 148);border-radius:50%"></div>
+<div class="b bare" style="--x:45.118;--w:22.082;--y:630.309;--h:0.657;border:1px solid rgb(140, 143, 148);border-top:0"></div>
+<div class="b bare" style="--x:0.950;--w:44.165;--y:630.309;--h:0.657;border:1px solid rgb(0, 0, 0);border-top:0"></div>
+<div class="b bare" style="--x:37.516;--w:2.374;--y:345.673;--h:2.192;background:transparent;border:1px solid rgb(90, 72, 184);border-radius:50%"></div>
+<div class="b bare" style="--x:52.594;--w:2.374;--y:345.783;--h:2.192;background:transparent;border:1px solid rgb(90, 72, 184);border-radius:50%"></div>
+<div class="b bare" style="--x:69.571;--w:2.374;--y:345.673;--h:2.192;background:transparent;border:1px solid rgb(90, 72, 184);border-radius:50%"></div>
+<div class="b img phone" style="--x:1.069;--w:23.863;--y:339.098;--h:45.366"><div class="iphone"><video autoplay loop muted playsinline preload="auto" src="../Project%20EEZ/Protoyping/leakability-score.mp4?v=4" aria-label="Leakability Score prototype"></video></div></div>
+<div class="b bare" style="--x:3.087;--w:49.863;--y:393.779;--h:18.519;border:1px solid rgb(90, 72, 184);border-radius:0px 0px 12px 12px"></div>
+<div class="b bare" style="--x:4.867;--w:2.374;--y:396.738;--h:2.192;background:transparent;border:1px solid rgb(90, 72, 184);border-radius:50%"></div>
+<div class="b bare" style="--x:19.945;--w:2.374;--y:396.847;--h:2.192;background:transparent;border:1px solid rgb(90, 72, 184);border-radius:50%"></div>
+<div class="b bare" style="--x:36.922;--w:2.374;--y:396.738;--h:2.192;background:transparent;border:1px solid rgb(90, 72, 184);border-radius:50%"></div>
+<div class="b img phone" style="--x:61.736;--w:23.863;--y:390.119;--h:45.476"><div class="iphone"><video autoplay loop muted playsinline preload="auto" src="../Project%20EEZ/Protoyping/fraud-detector.mp4?v=4" aria-label="AI Fraud Detector prototype"></video></div></div>
+<div class="b bare" style="--x:3.087;--w:49.863;--y:444.844;--h:15.999;border:1px solid rgb(90, 72, 184);border-radius:0px 0px 12px 12px"></div>
+<div class="b bare" style="--x:4.867;--w:2.374;--y:447.802;--h:2.192;background:transparent;border:1px solid rgb(90, 72, 184);border-radius:50%"></div>
+<div class="b bare" style="--x:29.799;--w:2.374;--y:447.802;--h:2.192;background:transparent;border:1px solid rgb(90, 72, 184);border-radius:50%"></div>
+<div class="b img phone" style="--x:61.736;--w:23.863;--y:441.228;--h:45.476"><div class="iphone"><video autoplay loop muted playsinline preload="auto" src="../Project%20EEZ/Protoyping/sos-mode.mp4?v=4" aria-label="SOS Mode prototype"></video></div></div>
+<div class="b bare line" style="--x:0.000;--w:100.000;--y:492.292;--h:0.110;background:#d6d6d0"></div>
+<div class="b bare" style="--x:60.430;--w:15.671;--y:287.979;--h:0.110;background:rgb(161, 161, 161)"></div>
+<div class="b bare" style="--x:12.466;--w:19.233;--y:287.979;--h:0.110;background:rgb(90, 72, 184)"></div>
+<div class="b bare" style="--x:0.237;--w:7.123;--y:287.979;--h:0.110;background:rgb(90, 72, 184)"></div>
+<div class="b bare" style="--x:36.745;--w:18.402;--y:287.979;--h:0.110;background:rgb(90, 72, 184)"></div>
+<div class="b bare" style="--x:81.325;--w:13.416;--y:287.979;--h:0.110;background:rgb(161, 161, 161)"></div>
+<div class="b bare" style="--x:9.854;--w:0.119;--y:278.500;--h:7.342;background:rgb(90, 72, 184)"></div>
+<div class="b bare" style="--x:0.119;--w:0.119;--y:286.444;--h:3.287;background:rgb(90, 72, 184)"></div>
+<div class="b bare" style="--x:34.311;--w:0.119;--y:278.062;--h:7.342;background:rgb(90, 72, 184)"></div>
+<div class="b bare" style="--x:57.818;--w:0.119;--y:278.062;--h:7.342;background:rgb(90, 72, 184)"></div>
+<div class="b bare" style="--x:7.242;--w:5.343;--y:285.458;--h:4.931;background:rgb(208, 199, 255);border:1px solid rgb(171, 155, 255);border-radius:50%"></div>
+<div class="b bare" style="--x:31.580;--w:5.343;--y:285.458;--h:4.931;background:rgb(170, 156, 255);border:1px solid rgb(90, 72, 184);border-radius:50%"></div>
+<div class="b bare" style="--x:55.206;--w:5.343;--y:285.458;--h:4.931;background:rgb(90, 72, 184);border:1px solid rgb(90, 72, 184);border-radius:50%"></div>
+<div class="b bare" style="--x:75.982;--w:5.343;--y:285.458;--h:4.931;background:transparent;border:1px solid rgb(161, 161, 161);border-radius:50%"></div>
+<div class="b bare" style="--x:94.622;--w:5.343;--y:285.458;--h:4.931;background:transparent;border:1px solid rgb(161, 161, 161);border-radius:50%"></div>
+<div class="b bare" style="--x:64.383;--w:34.548;--y:296.197;--h:0.657;border:1px solid rgb(161, 161, 161);border-top:0"></div>
+<div class="b bare" style="--x:0.119;--w:66.247;--y:296.197;--h:0.657;border:1px solid #5a48b8;border-top:0"></div>
+<div class="b bare line" style="--x:0.000;--w:100.000;--y:306.279;--h:0.110;background:#d6d6d0"></div>
+<div class="b bare" style="--x:6.055;--w:12.585;--y:198.670;--h:0.110;background:#8c8f94"></div>
+<div class="b bare" style="--x:23.982;--w:13.416;--y:198.670;--h:0.110;background:#8c8f94"></div>
+<div class="b bare" style="--x:51.288;--w:46.064;--y:198.670;--h:0.000;background:#8c8f94"></div>
+<div class="b bare" style="--x:42.562;--w:13.653;--y:198.670;--h:0.110;background:rgb(90, 72, 184)"></div>
+<div class="b bare" style="--x:61.261;--w:13.653;--y:198.670;--h:0.110;background:rgb(90, 72, 184)"></div>
+<div class="b bare" style="--x:0.712;--w:5.343;--y:196.150;--h:4.931;background:#ececec;border:1px solid #8c8f94;border-radius:50%"></div>
+<div class="b bare" style="--x:18.639;--w:5.343;--y:196.150;--h:4.931;background:rgb(255, 247, 217);border:1px solid #8c8f94;border-radius:50%"></div>
+<div class="b bare" style="--x:37.398;--w:5.343;--y:196.150;--h:4.931;background:rgb(255, 247, 217);border:1px solid #8c8f94;border-radius:50%"></div>
+<div class="b bare" style="--x:56.037;--w:5.343;--y:196.150;--h:4.931;background:rgb(255, 199, 115);border:1px solid #8c8f94;border-radius:50%"></div>
+<div class="b bare" style="--x:74.676;--w:5.343;--y:196.150;--h:4.931;background:rgb(255, 111, 54);border:1px solid #8c8f94;border-radius:50%"></div>
+<div class="b bare" style="--x:0.000;--w:46.421;--y:206.889;--h:0.657;border:1px solid #8c8f94;border-top:0"></div>
+<div class="b bare" style="--x:46.302;--w:34.548;--y:206.889;--h:0.657;border:1px solid #5a48b8;border-top:0"></div>
+<div class="b bare line" style="--x:0.000;--w:100.000;--y:226.504;--h:0.110;background:#d6d6d0"></div>
+<div class="b img" style="--x:0.000;--w:30.393;--y:131.497;--h:15.122;border:1px solid rgb(90, 72, 184);border-radius:12px;box-shadow:0px 0.7961918735236395px 0.7961918735236395px -0.9375px rgba(0,0,0,0.18),0px 2.414506143104518px 2.414506143104518px -1.875px rgba(0,0,0,0.17),0px 6.382653521484461px 6.382653521484461px -2.8125px rgba(0,0,0,0.15),0px 20px 20px -3.75px rgba(0,0,0,0.06)"><img alt="Research phase 01, workshop" src="../Project%20EEZ/case-study/assets/research/phase01-4.jpg"/></div>
+<div class="b img" style="--x:35.735;--w:30.393;--y:131.497;--h:15.122;border:1px solid rgb(90, 72, 184);border-radius:12px;box-shadow:0px 0.7961918735236395px 0.7961918735236395px -0.9375px rgba(0,0,0,0.18),0px 2.414506143104518px 2.414506143104518px -1.875px rgba(0,0,0,0.17),0px 6.382653521484461px 6.382653521484461px -2.8125px rgba(0,0,0,0.15),0px 20px 20px -3.75px rgba(0,0,0,0.06)"><img alt="Research phase 01, image 1" src="../Project%20EEZ/case-study/assets/research/phase01-1.png"/></div>
+<div class="b img" style="--x:69.607;--w:30.393;--y:131.497;--h:15.122;border:1px solid rgb(90, 72, 184);border-radius:12px;box-shadow:0px 0.7961918735236395px 0.7961918735236395px -0.9375px rgba(0,0,0,0.18),0px 2.414506143104518px 2.414506143104518px -1.875px rgba(0,0,0,0.17),0px 6.382653521484461px 6.382653521484461px -2.8125px rgba(0,0,0,0.15),0px 20px 20px -3.75px rgba(0,0,0,0.06)"><img alt="Research phase 01, image 2" src="../Project%20EEZ/case-study/assets/research/phase01-2.png"/></div>
+<div class="b bare" style="--x:0.000;--w:30.393;--y:131.497;--h:23.895;border:1px solid rgb(90, 72, 184);border-radius:12px"></div>
+<div class="b bare" style="--x:35.735;--w:30.393;--y:131.497;--h:23.895;border:1px solid rgb(90, 72, 184);border-radius:12px"></div>
+<div class="b bare" style="--x:69.607;--w:30.393;--y:131.497;--h:23.895;border:1px solid rgb(90, 72, 184);border-radius:12px"></div>
+<div class="b bare line" style="--x:0.000;--w:100.000;--y:160.865;--h:0.110;background:#d6d6d0"></div>
+<div class="b bare line" style="--x:0.000;--w:100.000;--y:93.363;--h:0.110;background:#d6d6d0"></div>
+<div class="b bare" style="--x:55.325;--w:44.675;--y:26.683;--h:8.219;background:#e7e7e2;border:1px solid rgb(90, 72, 184);border-radius:12px"></div>
+<div class="b bare" style="--x:55.325;--w:44.675;--y:16.656;--h:8.219;background:#e7e7e2;border:1px solid rgb(90, 72, 184);border-radius:12px"></div>
+<div class="b bare" style="--x:55.325;--w:44.675;--y:36.819;--h:8.219;background:#e7e7e2;border:1px solid rgb(90, 72, 184);border-radius:12px"></div>
+<div class="b bare line" style="--x:0.000;--w:100.000;--y:50.517;--h:0.110;background:#d6d6d0"></div>
+<div class="b bare" style="--x:10.451;--w:2.849;--y:620.776;--h:2.630;color:#161616"><svg viewBox="0 0 256 256" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="16" stroke-linecap="round" stroke-linejoin="round" style="display:block;width:100%;height:100%"><rect x="80" y="32" width="96" height="192" rx="20"/><path d="M116 200h24"/></svg></div>
+<div class="b bare" style="--x:32.890;--w:2.849;--y:620.776;--h:2.630;color:#161616"><svg viewBox="0 0 256 256" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="16" stroke-linecap="round" stroke-linejoin="round" style="display:block;width:100%;height:100%"><circle cx="64" cy="72" r="24"/><circle cx="192" cy="72" r="24"/><circle cx="128" cy="184" r="24"/><path d="M88 72h80M76 92l40 72M180 92l-40 72"/></svg></div>
+<div class="b bare" style="--x:54.794;--w:2.849;--y:620.776;--h:2.630;color:#161616"><svg viewBox="0 0 256 256" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="16" stroke-linecap="round" stroke-linejoin="round" style="display:block;width:100%;height:100%"><path d="M32 96L128 40l96 56z"/><path d="M72 112v72M112 112v72M144 112v72M184 112v72"/><path d="M32 208h192"/></svg></div>
+<div class="b bare" style="--x:8.429;--w:2.849;--y:286.664;--h:2.630;color:#161616"><svg viewBox="0 0 256 256" aria-hidden="true" fill="currentColor" style="display:block;width:100%;height:100%"><path d="M181.66,106.34a8,8,0,0,1,0,11.32l-32,32a8,8,0,0,1-11.32,0L112,123.31,85.66,149.66a8,8,0,0,1-11.32-11.32l32-32a8,8,0,0,1,11.32,0L144,132.69l26.34-26.35A8,8,0,0,1,181.66,106.34ZM232,128A104,104,0,0,1,79.12,219.82L45.07,231.17a16,16,0,0,1-20.24-20.24l11.35-34.05A104,104,0,1,1,232,128Zm-16,0A88,88,0,1,0,51.81,172.06a8,8,0,0,1,.66,6.54L40,216,77.4,203.52a8,8,0,0,1,6.54.67A88,88,0,0,0,216,128Z"/></svg></div>
+<div class="b bare" style="--x:32.886;--w:2.849;--y:286.664;--h:2.630;color:#161616"><svg viewBox="0 0 256 256" aria-hidden="true" fill="currentColor" style="display:block;width:100%;height:100%"><path d="M152,88a32,32,0,1,0-32-32A32,32,0,0,0,152,88Zm0-48a16,16,0,1,1-16,16A16,16,0,0,1,152,40Zm67.31,100.68c-.61.28-7.49,3.28-19.67,3.28-13.85,0-34.55-3.88-60.69-20a169.31,169.31,0,0,1-15.41,32.34,104.29,104.29,0,0,1,31.31,15.81C173.92,186.65,184,207.35,184,232a8,8,0,0,1-16,0c0-41.7-34.69-56.71-54.14-61.85-.55.7-1.12,1.41-1.69,2.1-19.64,23.8-44.25,36.18-71.63,36.18A92.29,92.29,0,0,1,31.2,208,8,8,0,0,1,32.8,192c25.92,2.58,48.47-7.49,67-30,12.49-15.14,21-33.61,25.25-47C86.13,92.35,61.27,111.63,61,111.84A8,8,0,1,1,51,99.36c1.5-1.2,37.22-29,89.51,6.57,45.47,30.91,71.93,20.31,72.18,20.19a8,8,0,1,1,6.63,14.56Z"/></svg></div>
+<div class="b bare" style="--x:56.512;--w:2.849;--y:286.664;--h:2.630;color:#161616"><svg viewBox="0 0 256 256" aria-hidden="true" fill="currentColor" style="display:block;width:100%;height:100%"><path d="M237.66,178.34a8,8,0,0,1,0,11.32l-24,24a8,8,0,0,1-11.32-11.32L212.69,192H168a8,8,0,0,1-6.51-3.35L83.88,80H32a8,8,0,0,1,0-16H88a8,8,0,0,1,6.51,3.35L172.12,176h40.57l-10.35-10.34a8,8,0,0,1,11.32-11.32ZM143,107a8,8,0,0,0,11.16-1.86l18-25.12h40.57L202.34,90.34a8,8,0,0,0,11.32,11.32l24-24a8,8,0,0,0,0-11.32l-24-24a8,8,0,0,0-11.32,11.32L212.69,64H168a8,8,0,0,0-6.51,3.35L141.15,95.82A8,8,0,0,0,143,107Zm-30,42a8,8,0,0,0-11.16,1.86L83.88,176H32a8,8,0,0,0,0,16H88a8,8,0,0,0,6.51-3.35l20.34-28.47A8,8,0,0,0,113,149Z"/></svg></div>
+<div class="b bare" style="--x:77.288;--w:2.849;--y:286.664;--h:2.630;color:#161616"><svg viewBox="0 0 256 256" aria-hidden="true" fill="currentColor" style="display:block;width:100%;height:100%"><path d="M229.66,218.34l-50.07-50.06a88.11,88.11,0,1,0-11.31,11.31l50.06,50.07a8,8,0,0,0,11.32-11.32ZM40,112a72,72,0,1,1,72,72A72.08,72.08,0,0,1,40,112Z"/></svg></div>
+<div class="b bare" style="--x:95.014;--w:2.849;--y:286.664;--h:2.630;color:#161616"><svg viewBox="0 0 256 256" aria-hidden="true" fill="currentColor" style="display:block;width:100%;height:100%"><path d="M88,72a8,8,0,0,1,8-8h64a8,8,0,0,1,0,16H96A8,8,0,0,1,88,72Zm8,40h64a8,8,0,0,0,0-16H96a8,8,0,0,0,0,16ZM208,40V216a16,16,0,0,1-16,16H64a16,16,0,0,1-16-16V40A16,16,0,0,1,64,24H192A16,16,0,0,1,208,40Zm-16,0H64V216H192ZM128,168a12,12,0,1,0,12,12A12,12,0,0,0,128,168Z"/></svg></div>
+<div class="b bare" style="--x:1.900;--w:2.849;--y:197.355;--h:2.630;color:#161616"><svg viewBox="0 0 256 256" aria-hidden="true" fill="currentColor" style="display:block;width:100%;height:100%"><path d="M181.66,106.34a8,8,0,0,1,0,11.32l-32,32a8,8,0,0,1-11.32,0L112,123.31,85.66,149.66a8,8,0,0,1-11.32-11.32l32-32a8,8,0,0,1,11.32,0L144,132.69l26.34-26.35A8,8,0,0,1,181.66,106.34ZM232,128A104,104,0,0,1,79.12,219.82L45.07,231.17a16,16,0,0,1-20.24-20.24l11.35-34.05A104,104,0,1,1,232,128Zm-16,0A88,88,0,1,0,51.81,172.06a8,8,0,0,1,.66,6.54L40,216,77.4,203.52a8,8,0,0,1,6.54.67A88,88,0,0,0,216,128Z"/></svg></div>
+<div class="b bare" style="--x:19.945;--w:2.849;--y:197.355;--h:2.630;color:#161616"><svg viewBox="0 0 256 256" aria-hidden="true" fill="currentColor" style="display:block;width:100%;height:100%"><path d="M152,88a32,32,0,1,0-32-32A32,32,0,0,0,152,88Zm0-48a16,16,0,1,1-16,16A16,16,0,0,1,152,40Zm67.31,100.68c-.61.28-7.49,3.28-19.67,3.28-13.85,0-34.55-3.88-60.69-20a169.31,169.31,0,0,1-15.41,32.34,104.29,104.29,0,0,1,31.31,15.81C173.92,186.65,184,207.35,184,232a8,8,0,0,1-16,0c0-41.7-34.69-56.71-54.14-61.85-.55.7-1.12,1.41-1.69,2.1-19.64,23.8-44.25,36.18-71.63,36.18A92.29,92.29,0,0,1,31.2,208,8,8,0,0,1,32.8,192c25.92,2.58,48.47-7.49,67-30,12.49-15.14,21-33.61,25.25-47C86.13,92.35,61.27,111.63,61,111.84A8,8,0,1,1,51,99.36c1.5-1.2,37.22-29,89.51,6.57,45.47,30.91,71.93,20.31,72.18,20.19a8,8,0,1,1,6.63,14.56Z"/></svg></div>
+<div class="b bare" style="--x:38.704;--w:2.849;--y:197.355;--h:2.630;color:#161616"><svg viewBox="0 0 256 256" aria-hidden="true" fill="currentColor" style="display:block;width:100%;height:100%"><path d="M237.66,178.34a8,8,0,0,1,0,11.32l-24,24a8,8,0,0,1-11.32-11.32L212.69,192H168a8,8,0,0,1-6.51-3.35L83.88,80H32a8,8,0,0,1,0-16H88a8,8,0,0,1,6.51,3.35L172.12,176h40.57l-10.35-10.34a8,8,0,0,1,11.32-11.32ZM143,107a8,8,0,0,0,11.16-1.86l18-25.12h40.57L202.34,90.34a8,8,0,0,0,11.32,11.32l24-24a8,8,0,0,0,0-11.32l-24-24a8,8,0,0,0-11.32,11.32L212.69,64H168a8,8,0,0,0-6.51,3.35L141.15,95.82A8,8,0,0,0,143,107Zm-30,42a8,8,0,0,0-11.16,1.86L83.88,176H32a8,8,0,0,0,0,16H88a8,8,0,0,0,6.51-3.35l20.34-28.47A8,8,0,0,0,113,149Z"/></svg></div>
+<div class="b bare" style="--x:57.343;--w:2.849;--y:197.355;--h:2.630;color:#161616"><svg viewBox="0 0 256 256" aria-hidden="true" fill="currentColor" style="display:block;width:100%;height:100%"><path d="M229.66,218.34l-50.07-50.06a88.11,88.11,0,1,0-11.31,11.31l50.06,50.07a8,8,0,0,0,11.32-11.32ZM40,112a72,72,0,1,1,72,72A72.08,72.08,0,0,1,40,112Z"/></svg></div>
+<div class="b bare" style="--x:75.982;--w:2.849;--y:197.355;--h:2.630;color:#161616"><svg viewBox="0 0 256 256" aria-hidden="true" fill="currentColor" style="display:block;width:100%;height:100%"><path d="M88,72a8,8,0,0,1,8-8h64a8,8,0,0,1,0,16H96A8,8,0,0,1,88,72Zm8,40h64a8,8,0,0,0,0-16H96a8,8,0,0,0,0,16ZM208,40V216a16,16,0,0,1-16,16H64a16,16,0,0,1-16-16V40A16,16,0,0,1,64,24H192A16,16,0,0,1,208,40Zm-16,0H64V216H192ZM128,168a12,12,0,1,0,12,12A12,12,0,0,0,128,168Z"/></svg></div>
+<a class="b bare fitbox btn-link below-rule" id="gallery-open" href="#" aria-haspopup="dialog" style="--x:0.000;--w:19.945;--y:846.732;--h:3.945"><p class="fit" style="font-size:calc(1.7533 * var(--pt));font-weight:300;line-height:calc(2.3012 * var(--pt));text-align:center"><span style="font-size:calc(1.7533 * var(--pt));font-weight:400;font-family:'IBM Plex Mono', ui-monospace, monospace;letter-spacing:normal;text-transform:none;color:inherit">Gallery</span></p></a>
+<a class="b bare fitbox btn-link below-rule" href="https://youtu.be/HMq8DLMUMdk" target="_blank" rel="noopener" style="--x:21.845;--w:19.945;--y:846.732;--h:3.945"><p class="fit" style="font-size:calc(1.7533 * var(--pt));font-weight:300;line-height:calc(2.3012 * var(--pt));text-align:center"><span style="font-size:calc(1.7533 * var(--pt));font-weight:400;font-family:'IBM Plex Mono', ui-monospace, monospace;letter-spacing:normal;text-transform:none;color:inherit">YouTube</span></p></a>
+<a class="b bare fitbox btn-link below-rule" href="https://drive.google.com/drive/folders/1X5hSDCdQIVhG_DdaTLMaPkjDgLtj10_L?usp=sharing" target="_blank" rel="noopener" style="--x:43.690;--w:19.945;--y:846.732;--h:3.945"><p class="fit" style="font-size:calc(1.7533 * var(--pt));font-weight:300;line-height:calc(2.3012 * var(--pt));text-align:center"><span style="font-size:calc(1.7533 * var(--pt));font-weight:400;font-family:'IBM Plex Mono', ui-monospace, monospace;letter-spacing:normal;text-transform:none;color:inherit">Appendix</span></p></a>
+<a class="b bare fitbox btn-link below-rule" href="#" style="--x:65.535;--w:19.945;--y:846.732;--h:3.945"><p class="fit" style="font-size:calc(1.7533 * var(--pt));font-weight:300;line-height:calc(2.3012 * var(--pt));text-align:center"><span style="font-size:calc(1.7533 * var(--pt));font-weight:400;font-family:'IBM Plex Mono', ui-monospace, monospace;letter-spacing:normal;text-transform:none;color:inherit">References</span></p></a>
+<div class="b bare refs-panel" id="refs-panel" hidden style="--x:0.000;--w:49.982;--h:10;top:calc(846.513 * var(--pt) + 8.7px + 3.945 * var(--pt) + 18px);height:auto;padding:0;overflow:visible"><ul class="refs-list">
+<li>¹ $2.6M consumers reported fraud to the FTC in 2024. Source: to be added.</li>
+<li>² 85% of cyber-enabled fraud losses driven by social engineering. Source: to be added.</li>
+<li>³ $90B global fraud-prevention market projected by 2030. Source: to be added.</li>
+</ul></div>
+<div class="b bare fitbox" id="impact" style="--x:0.000;--w:49.982;--y:751.506;--h:3.287"><p class="fit" style="font-size:calc(1.7533 * var(--pt));font-weight:300;line-height:calc(2.3012 * var(--pt))"><span style="font-size:calc(1.7533 * var(--pt));font-weight:300;letter-spacing:0.08em;color:rgb(119, 119, 111);text-transform:uppercase">09 Outcome and Learnings</span></p></div>
+<div class="b bare fitbox" style="--x:0.000;--w:49.982;--y:755.451;--h:3.287"><p class="fit" style="font-size:calc(2.6299 * var(--pt));font-weight:600;line-height:calc(3.2874 * var(--pt))"><span style="font-size:calc(2.6299 * var(--pt));font-weight:600;color:rgb(22, 22, 22)">Where it landed.</span></p></div>
+<div class="b bare fitbox" style="--x:0.000;--w:49.982;--y:787.777;--h:3.287"><p class="fit" style="font-size:calc(2.6299 * var(--pt));font-weight:600;line-height:calc(3.2874 * var(--pt))"><span style="font-size:calc(2.6299 * var(--pt));font-weight:600;color:rgb(22, 22, 22)">What I learned</span></p></div>
+<div class="b bare fitbox" style="--x:0.000;--w:83.343;--y:760.492;--h:2.959"><p class="fit" style="font-size:calc(2.3374 * var(--pt));font-weight:400;line-height:calc(2.9587 * var(--pt))"><span style="font-size:calc(2.3374 * var(--pt));font-weight:400;letter-spacing:0em;color:rgb(22, 22, 22)">Usable Prototype · Product Pitch to ITRC</span></p></div>
+<div class="b bare fitbox" style="--x:0.000;--w:99.964;--y:763.450;--h:18.848"><p class="fit" style="font-size:calc(1.9725 * var(--pt));font-weight:300;line-height:calc(3.0683 * var(--pt))"><span style="font-size:calc(1.9725 * var(--pt));font-weight:300;color:rgb(22, 22, 22)">EEZ ended as a fraud-prevention SaaS concept for banks and digital-first fintechs, with a working product and a real route to a partner. The outcome was a pre-payment layer, plus an education strategy that builds collective resilience, not just app usage.</span><br><span style="font-size:calc(1.9725 * var(--pt));font-weight:300;color:rgb(22, 22, 22)">We were invited to pitch to Identity Theft Resource Center (ITRC, US) as an outcome of the service design and product strategy.</span></p></div>
+<div class="b bare fitbox" style="--x:0.000;--w:43.334;--y:792.873;--h:2.959"><p class="fit" style="font-size:calc(1.9725 * var(--pt));font-weight:600;line-height:calc(2.9587 * var(--pt))"><span style="font-size:calc(1.9725 * var(--pt));font-weight:600;letter-spacing:0em;color:rgb(22, 22, 22)">Unbiased research uncovers real gaps</span></p></div>
+<div class="b bare fitbox" style="--x:0.000;--w:43.334;--y:795.831;--h:8.219"><p class="fit" style="font-size:calc(1.7533 * var(--pt));font-weight:300;line-height:calc(2.7395 * var(--pt))"><span style="font-size:calc(1.7533 * var(--pt));font-weight:300;letter-spacing:0em;color:rgb(22, 22, 22)">Challenging assumptions through structured research and ecosystem mapping exposes systemic blind spots that intuition alone misses.</span></p></div>
+<div class="b bare fitbox" style="--x:0.000;--w:43.334;--y:805.968;--h:2.959"><p class="fit" style="font-size:calc(1.9725 * var(--pt));font-weight:600;line-height:calc(2.9587 * var(--pt))"><span style="font-size:calc(1.9725 * var(--pt));font-weight:600;letter-spacing:0em;color:rgb(22, 22, 22)">End-to-end product execution</span></p></div>
+<div class="b bare fitbox" style="--x:0.000;--w:43.334;--y:808.926;--h:10.849"><p class="fit" style="font-size:calc(1.7533 * var(--pt));font-weight:300;line-height:calc(2.7395 * var(--pt))"><span style="font-weight:300;color:rgb(22, 22, 22)">Taking the build from local code to Vercel deployment, while aligning team workflows, reinforced how critical sequencing is to a cohesive product.</span></p></div>
+<div class="b bare fitbox" style="--x:0.000;--w:43.334;--y:821.638;--h:2.959"><p class="fit" style="font-size:calc(1.9725 * var(--pt));font-weight:600;line-height:calc(2.9587 * var(--pt))"><span style="font-size:calc(1.9725 * var(--pt));font-weight:600;letter-spacing:0em;color:rgb(22, 22, 22)">Connecting AI to real systems</span></p></div>
+<div class="b bare fitbox" style="--x:0.000;--w:43.334;--y:824.596;--h:10.958"><p class="fit" style="font-size:calc(1.7533 * var(--pt));font-weight:300;line-height:calc(2.7395 * var(--pt))"><span style="font-weight:300;color:rgb(22, 22, 22)">Moving beyond basic prompting by integrating the right APIs, MCPs, and connectors, alongside a disciplined process, is what unlocks genuinely useful AI collaboration.</span></p></div>
+<div class="b bare fitbox" id="testing" style="--x:0.000;--w:49.982;--y:651.349;--h:3.287"><p class="fit" style="font-size:calc(1.7533 * var(--pt));font-weight:300;line-height:calc(2.3012 * var(--pt))"><span style="font-weight:300;letter-spacing:0.08em;color:rgb(119, 119, 111);text-transform:uppercase">08 TESTING</span></p></div>
+<div class="b bare fitbox" style="--x:0.000;--w:49.982;--y:655.294;--h:6.575"><p class="fit" style="font-size:calc(2.6299 * var(--pt));font-weight:600;line-height:calc(3.2874 * var(--pt))"><span style="font-size:calc(2.6299 * var(--pt));font-weight:600;color:rgb(22, 22, 22)">Triangulated insights nudged expansion in target audience.</span></p></div>
+<div class="b bare fitbox" style="--x:57.376;--w:39.535;--y:681.758;--h:10.522"><p class="fit" style="font-size:calc(1.5341 * var(--pt));font-weight:300;line-height:calc(2.6299 * var(--pt))"><span style="font-size:calc(1.5341 * var(--pt));font-weight:600;color:rgb(22, 22, 22)">Calibrate Narrative to Validation:</span><span style="font-size:calc(1.5341 * var(--pt));color:rgb(22, 22, 22)"> <br></span><span style="font-size:calc(1.5341 * var(--pt));font-weight:300;color:rgb(22, 22, 22)">Matching strategic ambition to what has actually been tested builds trust and clarity in early-stage positioning.</span></p></div>
+<div class="b bare fitbox" style="--x:56.723;--w:40.841;--y:665.539;--h:10.522"><p class="fit" style="font-size:calc(1.5341 * var(--pt));font-weight:600;line-height:calc(2.6299 * var(--pt))"><span style="font-size:calc(1.5341 * var(--pt));font-weight:600;color:rgb(22, 22, 22)">Explore Parallel Models Early:<br></span><span style="font-size:calc(1.5341 * var(--pt));font-weight:300;color:rgb(22, 22, 22)">Testing B2C and ecosystem approaches alongside bank partnerships prevents strategic bottlenecks and expands viable revenue paths.</span></p></div>
+<div class="b bare fitbox" style="--x:2.375;--w:13.534;--y:705.503;--h:10.191"><p class="fit" style="font-size:calc(1.3150 * var(--pt));font-weight:600;line-height:calc(1.7095 * var(--pt))"><span style="font-size:calc(1.3150 * var(--pt));font-weight:600">The New York Advisory Group<br></span><span style="font-size:calc(1.3150 * var(--pt));font-weight:300">Fraud, compliance and institutional fit.<br><br></span><span style="font-size:calc(1.0958 * var(--pt));font-weight:300">Jason Velez<br></span><span style="font-size:calc(1.0958 * var(--pt));font-weight:300">Maribel Fontan</span></p></div>
+<div class="b bare fitbox" style="--x:29.445;--w:13.534;--y:705.482;--h:9.972"><p class="fit" style="font-size:calc(1.3150 * var(--pt));font-weight:600;line-height:calc(1.7095 * var(--pt))"><span style="font-size:calc(1.3150 * var(--pt));font-weight:600;color:rgb(22, 22, 22)">Bloomberg<br></span><span style="font-size:calc(1.3150 * var(--pt));font-weight:300;color:rgb(22, 22, 22)">Market fit and route to market.</span><br><br><br><span style="font-size:calc(1.0958 * var(--pt));font-weight:300;color:rgb(22, 22, 22)">Jennifer Code</span></p></div>
+<div class="b bare fitbox" style="--x:0.000;--w:66.247;--y:698.852;--h:2.959"><p class="fit" style="font-size:calc(1.9725 * var(--pt));font-weight:600;line-height:calc(3.2874 * var(--pt))"><span style="font-size:calc(1.9725 * var(--pt));font-weight:600;color:rgb(22, 22, 22)">Tested with</span></p></div>
+<div class="b bare fitbox" style="--x:56.870;--w:13.534;--y:705.482;--h:10.301"><p class="fit" style="font-size:calc(1.3150 * var(--pt));font-weight:600;line-height:calc(1.7095 * var(--pt))"><span style="font-size:calc(1.3150 * var(--pt));font-weight:600;color:rgb(22, 22, 22)">Plaid<br></span><span style="font-size:calc(1.3150 * var(--pt));font-weight:300;color:rgb(22, 22, 22)">Integration with financial infrastructure</span><br><br><span style="font-size:calc(1.0958 * var(--pt));font-weight:300;color:rgb(22, 22, 22)">Jill Hoffman</span></p></div>
+<div class="b bare fitbox" style="--x:2.256;--w:13.534;--y:721.917;--h:10.520"><p class="fit" style="font-size:calc(1.3150 * var(--pt));font-weight:600;line-height:calc(1.7095 * var(--pt))"><span style="font-size:calc(1.3150 * var(--pt));font-weight:600;color:rgb(22, 22, 22)">Venture Investors<br></span><span style="font-size:calc(1.3150 * var(--pt));font-weight:300;color:rgb(22, 22, 22)">Business Model Design and GTM Strategy</span><br><span style="font-size:calc(1.0958 * var(--pt));font-weight:300;color:rgb(22, 22, 22)">Jen Van De Meer<br>Kelly Burton</span></p></div>
+<div class="b bare fitbox" style="--x:29.560;--w:13.534;--y:721.785;--h:10.739"><p class="fit" style="font-size:calc(1.3150 * var(--pt));font-weight:600;line-height:calc(1.7095 * var(--pt))"><span style="font-size:calc(1.3150 * var(--pt));font-weight:600;color:rgb(22, 22, 22)">Finance Professor<br></span><span style="font-size:calc(1.3150 * var(--pt));font-weight:300;color:rgb(22, 22, 22)">Financial Learning Techniques.</span><br><br><br><span style="font-size:calc(1.0958 * var(--pt));font-weight:300;color:rgb(22, 22, 22)">Prof. Madhavi</span></p></div>
+<div class="b bare fitbox" style="--x:56.870;--w:13.534;--y:721.809;--h:10.739"><p class="fit" style="font-size:calc(1.3150 * var(--pt));font-weight:600;line-height:calc(1.7095 * var(--pt))"><span style="font-size:calc(1.3150 * var(--pt));font-weight:600;color:rgb(22, 22, 22)">Students &amp; NY Residents<br></span><span style="font-size:calc(1.3150 * var(--pt));font-weight:300;color:rgb(22, 22, 22)">Phygital workshops, interest in Leakability Score.</span><br><span style="font-size:calc(1.0958 * var(--pt));font-weight:300;color:rgb(22, 22, 22)">45+ </span></p></div>
+<div class="b bare fitbox" style="--x:84.180;--w:13.534;--y:705.482;--h:10.301"><p class="fit" style="font-size:calc(1.3150 * var(--pt));font-weight:600;line-height:calc(1.7095 * var(--pt))"><span style="font-size:calc(1.3150 * var(--pt));font-weight:600;color:rgb(22, 22, 22)">ITRC<br></span><span style="font-size:calc(1.3150 * var(--pt));font-weight:300;color:rgb(22, 22, 22)">Market and Audience Need and Service Design.</span><br><br><span style="font-size:calc(1.0958 * var(--pt));font-weight:300;color:rgb(22, 22, 22)">Jane Doe</span></p></div>
+<div class="b bare fitbox" id="final" style="--x:0.000;--w:49.982;--y:505.168;--h:3.287"><p class="fit" style="font-size:calc(1.7533 * var(--pt));font-weight:300;line-height:calc(2.3012 * var(--pt))"><span style="font-size:calc(1.7533 * var(--pt));font-weight:300;letter-spacing:0.08em;color:rgb(119, 119, 111);text-transform:uppercase">07 Brand and Marketing</span></p></div>
+<div class="b bare fitbox" style="--x:0.000;--w:41.672;--y:517.551;--h:16.656"><p class="fit" style="font-size:calc(1.9725 * var(--pt));font-weight:300;line-height:calc(3.2874 * var(--pt))"><span style="font-size:calc(1.9725 * var(--pt));font-weight:600;color:rgb(22, 22, 22)">Visual Identity:</span><span style="font-size:calc(1.9725 * var(--pt));color:rgb(22, 22, 22)"> </span><span style="font-size:calc(1.9725 * var(--pt));font-weight:300;color:rgb(22, 22, 22)">Named </span><span style="font-size:calc(1.9725 * var(--pt));font-weight:300;color:rgb(22, 22, 22)">EEZ</span><span style="font-size:calc(1.9725 * var(--pt));font-weight:300;color:rgb(22, 22, 22)"> (over heavier alternatives like </span><span style="font-size:calc(1.9725 * var(--pt));font-weight:300;font-style:italic;color:rgb(22, 22, 22)">18+</span><span style="font-size:calc(1.9725 * var(--pt));font-weight:300;color:rgb(22, 22, 22)">) and paired with vibrant colors and approachable typography to replace the clinical, fear-based look that alienates young adults.</span></p></div>
+<div class="b bare fitbox" style="--x:0.000;--w:49.982;--y:509.113;--h:6.575"><p class="fit" style="font-size:calc(2.6299 * var(--pt));font-weight:600;line-height:calc(3.2874 * var(--pt))"><span style="font-size:calc(2.6299 * var(--pt));font-weight:600;color:rgb(22, 22, 22)">Talk like a friend warning you, <br></span><span style="font-size:calc(2.6299 * var(--pt));font-weight:600;color:rgb(22, 22, 22)">not a bank lecturing you.</span></p></div>
+<div class="b bare fitbox" style="--x:0.000;--w:44.402;--y:567.520;--h:16.437"><p class="fit" style="font-size:calc(1.9725 * var(--pt));font-weight:600;line-height:calc(3.2874 * var(--pt))"><span style="font-size:calc(1.9725 * var(--pt));font-weight:600;color:rgb(22, 22, 22)">Go-to-Market Positioning:</span><span style="font-size:calc(1.9725 * var(--pt));font-weight:300;color:rgb(22, 22, 22)"> </span><span style="font-size:calc(1.9725 * var(--pt));font-weight:300;color:rgb(22, 22, 22)">Balances the institutional polish needed to partner with banks and fintechs for instant trust with the bold personality to thrive as a standalone consumer brand.</span></p></div>
+<div class="b bare fitbox" style="--x:0.000;--w:42.503;--y:542.426;--h:16.437"><p class="fit" style="font-size:calc(1.9725 * var(--pt));font-weight:600;line-height:calc(3.2874 * var(--pt))"><span style="font-size:calc(1.9725 * var(--pt));font-weight:600;color:rgb(22, 22, 22)">Content Strategy:</span><span style="font-size:calc(1.9725 * var(--pt));font-weight:300;color:rgb(22, 22, 22)"> </span><span style="font-size:calc(1.9725 * var(--pt));font-weight:300;color:rgb(22, 22, 22)">Uses conversational, relatable language across social and in-app touchpoints to make a serious topic feel engaging rather than intimidating.</span></p></div>
+<div class="b bare fitbox" style="--x:29.328;--w:9.973;--y:600.284;--h:2.192"><p class="fit" style="font-size:calc(1.5341 * var(--pt));font-weight:300;line-height:calc(2.1916 * var(--pt))"><span style="font-size:calc(1.5341 * var(--pt));color:rgb(90, 72, 184)">Second Year</span></p></div>
+<div class="b bare fitbox" style="--x:1.191;--w:21.489;--y:607.078;--h:2.192"><p class="fit" style="font-size:calc(1.3150 * var(--pt));font-weight:300;line-height:calc(2.3012 * var(--pt));text-align:center"><span style="font-size:calc(1.3150 * var(--pt));font-weight:300;color:rgb(119, 119, 111)">Entry Wedge</span></p></div>
+<div class="b bare fitbox" style="--x:0.95;--w:22.082;--y:609.270;--h:8.876"><p class="fit" style="font-size:calc(1.9725 * var(--pt));font-weight:600;line-height:calc(2.9587 * var(--pt));text-align:center"><span style="font-size:calc(1.9725 * var(--pt));font-weight:600;color:rgb(22, 22, 22)">University and Corporate Partnerships</span></p></div>
+<div class="b bare fitbox" style="--x:23.036;--w:22.082;--y:607.078;--h:2.192"><p class="fit" style="font-size:calc(1.3150 * var(--pt));font-weight:300;line-height:calc(2.3012 * var(--pt));text-align:center"><span style="font-size:calc(1.3150 * var(--pt));font-weight:300;color:rgb(119, 119, 111)">Network, Build</span></p></div>
+<div class="b bare fitbox" style="--x:23.036;--w:22.082;--y:609.270;--h:8.876"><p class="fit" style="font-size:calc(1.9725 * var(--pt));font-weight:600;line-height:calc(2.9587 * var(--pt));text-align:center"><span style="font-size:calc(1.9725 * var(--pt));font-weight:600;color:rgb(22, 22, 22)">Non-Profit and external support integration</span></p></div>
+<div class="b bare fitbox" style="--x:45.118;--w:22.082;--y:607.078;--h:2.192"><p class="fit" style="font-size:calc(1.3150 * var(--pt));font-weight:300;line-height:calc(2.3012 * var(--pt));text-align:center"><span style="font-size:calc(1.3150 * var(--pt));font-weight:300;color:rgb(119, 119, 111)">Expand</span></p></div>
+<div class="b bare fitbox" style="--x:45.118;--w:22.082;--y:609.270;--h:8.876"><p class="fit" style="font-size:calc(1.9725 * var(--pt));font-weight:600;line-height:calc(2.9587 * var(--pt));text-align:center"><span style="font-size:calc(1.9725 * var(--pt));font-weight:600;color:rgb(22, 22, 22)">Banks and Financial Instituitions</span></p></div>
+<div class="b bare fitbox" style="--x:8.67;--w:6.648;--y:624.830;--h:3.945"><p class="fit" style="font-size:calc(1.3150 * var(--pt));font-weight:300;line-height:calc(2.0820 * var(--pt));text-align:center"><span style="font-size:calc(1.3150 * var(--pt));color:rgb(22, 22, 22)">Phygital Experiences</span></p></div>
+<div class="b bare fitbox" style="--x:30.634;--w:7.242;--y:624.830;--h:3.945"><p class="fit" style="font-size:calc(1.3150 * var(--pt));font-weight:300;line-height:calc(2.0820 * var(--pt));text-align:center"><span style="font-size:calc(1.3150 * var(--pt));color:rgb(22, 22, 22)">Platform Integrations</span></p></div>
+<div class="b bare fitbox" style="--x:53.013;--w:6.055;--y:624.830;--h:3.945"><p class="fit" style="font-size:calc(1.3150 * var(--pt));font-weight:300;line-height:calc(2.0820 * var(--pt));text-align:center"><span style="font-size:calc(1.3150 * var(--pt));color:rgb(22, 22, 22)">Institutional Integrations</span></p></div>
+<div class="b bare fitbox" style="--x:0.95;--w:44.165;--y:631.624;--h:2.082"><p class="fit" style="font-size:calc(1.3150 * var(--pt));font-weight:300;line-height:calc(2.0820 * var(--pt));text-align:center"><span style="color:rgb(0, 0, 0)">Build product and proof</span></p></div>
+<div class="b bare fitbox" style="--x:45.118;--w:22.082;--y:631.624;--h:2.082"><p class="fit" style="font-size:calc(1.3150 * var(--pt));font-weight:300;line-height:calc(2.0820 * var(--pt));text-align:center"><span style="color:rgb(140, 143, 148)">Bank’s view begins</span></p></div>
+<div class="b bare fitbox" style="--x:5.227;--w:13.534;--y:600.284;--h:2.192"><p class="fit" style="font-size:calc(1.5341 * var(--pt));font-weight:300;line-height:calc(2.1916 * var(--pt))"><span style="font-size:calc(1.5341 * var(--pt));color:rgb(90, 72, 184)">Early 6-9 Months</span></p></div>
+<div class="b bare fitbox" style="--x:51.997;--w:8.073;--y:600.284;--h:2.192"><p class="fit" style="font-size:calc(1.5341 * var(--pt));font-weight:300;line-height:calc(2.1916 * var(--pt))"><span style="font-size:calc(1.5341 * var(--pt));color:rgb(90, 72, 184)">Third Year</span></p></div>
+<div class="b bare fitbox" id="ia" style="--x:0.000;--w:49.982;--y:320.908;--h:3.287"><p class="fit" style="font-size:calc(1.7533 * var(--pt));font-weight:300;line-height:calc(2.3012 * var(--pt))"><span style="font-weight:300;letter-spacing:0.08em;color:rgb(119, 119, 111);text-transform:uppercase">06 PRODUCT DESIGN AND STRATEGY</span></p></div>
+<div class="b bare fitbox" style="--x:0.000;--w:49.982;--y:324.853;--h:6.575"><p class="fit" style="font-size:calc(2.6299 * var(--pt));font-weight:600;line-height:calc(3.2874 * var(--pt))"><span style="font-size:calc(2.6299 * var(--pt));font-weight:600;color:rgb(22, 22, 22)">Built with intent to Aquire, Retain and Inform.</span></p></div>
+<div class="b bare fitbox" style="--x:37.516;--w:12.110;--y:348.851;--h:8.657"><p class="fit" style="font-size:calc(1.3150 * var(--pt));font-weight:200;line-height:calc(1.7533 * var(--pt))"><span style="font-size:calc(1.3150 * var(--pt));font-weight:200;color:rgb(22, 22, 22)">Attract users with interactive, gamified survey to assess their online financial habits.</span></p></div>
+<div class="b bare fitbox" style="--x:52.594;--w:14.009;--y:348.960;--h:8.547"><p class="fit" style="font-size:calc(1.3150 * var(--pt));font-weight:200;line-height:calc(1.7533 * var(--pt))"><span style="font-size:calc(1.3150 * var(--pt));font-weight:200;color:rgb(22, 22, 22)">Let them build something uniquely &quot;theirs&quot; from their results.</span></p></div>
+<div class="b bare fitbox" style="--x:69.571;--w:14.247;--y:348.851;--h:8.657"><p class="fit" style="font-size:calc(1.3150 * var(--pt));font-weight:200;line-height:calc(1.7533 * var(--pt))"><span style="font-size:calc(1.3150 * var(--pt));font-weight:200;color:rgb(22, 22, 22)">Drive viral sharing by nudging friends and family to compare scores and outdo each other.</span></p></div>
+<div class="b bare fitbox" style="--x:72.539;--w:8.192;--y:345.783;--h:2.082"><p class="fit" style="font-size:calc(1.7533 * var(--pt));font-weight:400;line-height:1.2em"><span style="color:rgb(90, 72, 184)">Compete</span></p></div>
+<div class="b bare fitbox" style="--x:38.466;--w:0.475;--y:346.221;--h:1.096"><p class="fit" style="font-size:calc(0.9862 * var(--pt));font-weight:300;line-height:calc(1.2821 * var(--pt))"><span style="font-size:calc(0.9862 * var(--pt))">1</span></p></div>
+<div class="b bare fitbox" style="--x:53.425;--w:0.712;--y:346.330;--h:1.096"><p class="fit" style="font-size:calc(0.9862 * var(--pt));font-weight:300;line-height:calc(1.2821 * var(--pt))"><span style="font-size:calc(0.9862 * var(--pt))">2</span></p></div>
+<div class="b bare fitbox" style="--x:70.402;--w:0.712;--y:346.221;--h:1.096"><p class="fit" style="font-size:calc(0.9862 * var(--pt));font-weight:300;line-height:calc(1.2821 * var(--pt))"><span style="font-size:calc(0.9862 * var(--pt))">3</span></p></div>
+<div class="b bare fitbox" style="--x:40.484;--w:6.886;--y:345.673;--h:2.082"><p class="fit" style="font-size:calc(1.7533 * var(--pt));font-weight:400;line-height:1.2em"><span style="color:rgb(90, 72, 184)">Acquire</span></p></div>
+<div class="b bare fitbox" style="--x:55.543;--w:5.936;--y:345.783;--h:2.082"><p class="fit" style="font-size:calc(1.7533 * var(--pt));font-weight:400;line-height:1.2em"><span style="color:rgb(90, 72, 184)">Create</span></p></div>
+<div class="b bare" style="--x:35.735;--w:49.863;--y:339.097;--h:4.823;background:#e7e7e2;border:1px solid rgb(90, 72, 184);border-radius:12px;z-index:1"></div>
+<div class="b bare fitbox" style="--x:37.516;--w:30.393;--y:340.304;--h:2.411;z-index:2"><p class="fit" style="font-size:calc(1.9725 * var(--pt));font-weight:600;line-height:calc(2.5642 * var(--pt))"><span style="font-size:calc(1.9725 * var(--pt));font-weight:600">Recognize · Leakability Score</span></p></div>
+<div class="b bare" style="--x:35.735;--w:49.863;--y:342.714;--h:16.875;border:1px solid rgb(90, 72, 184);border-radius:0px 0px 12px 12px"></div>
+<div class="b bare fitbox" style="--x:35.735;--w:49.863;--y:374.822;--h:4.602"><p class="fit" style="font-size:calc(1.3150 * var(--pt));font-weight:200;line-height:calc(2.1916 * var(--pt))"><span style="font-size:calc(1.3150 * var(--pt));font-weight:200;color:rgb(22, 22, 22)">Scenario questions across passwords, devices, links and messages, then a score breakdown and knowledge bites for weak spots.</span></p></div>
+<div class="b bare fitbox" style="--x:4.867;--w:12.110;--y:399.806;--h:10.410"><p class="fit" style="font-size:calc(1.3150 * var(--pt));font-weight:200;line-height:calc(1.7533 * var(--pt))"><span style="font-size:calc(1.3150 * var(--pt));font-weight:200;color:rgb(22, 22, 22)">Instant fraud checks via text or screenshot uploads for rushed, on-the-go moments.</span></p></div>
+<div class="b bare fitbox" style="--x:19.945;--w:14.009;--y:399.806;--h:10.301"><p class="fit" style="font-size:calc(1.3150 * var(--pt));font-weight:200;line-height:calc(1.7533 * var(--pt))"><span style="font-size:calc(1.3150 * var(--pt));font-weight:200;color:rgb(22, 22, 22)">Strict guardrails block off-topic chatter, relying on WhoisXML domain data and live community scam alerts.</span></p></div>
+<div class="b bare fitbox" style="--x:36.922;--w:14.247;--y:399.806;--h:10.410"><p class="fit" style="font-size:calc(1.3150 * var(--pt));font-weight:200;line-height:calc(1.7533 * var(--pt))"><span style="font-size:calc(1.3150 * var(--pt));font-weight:200;color:rgb(22, 22, 22)">Normalizes quick, conversational verification rather than hyper-vigilance.</span></p></div>
+<div class="b bare fitbox" style="--x:39.653;--w:8.429;--y:396.847;--h:2.082"><p class="fit" style="font-size:calc(1.7533 * var(--pt));font-weight:400;line-height:1.2em;text-align:start"><span style="font-size:calc(1.7533 * var(--pt));font-weight:400;letter-spacing:0em;color:rgb(90, 72, 184)">Empower</span></p></div>
+<div class="b bare fitbox" style="--x:5.817;--w:0.475;--y:397.286;--h:1.096"><p class="fit" style="font-size:calc(0.9862 * var(--pt));font-weight:300;line-height:calc(1.2821 * var(--pt))"><span style="font-size:calc(0.9862 * var(--pt))">1</span></p></div>
+<div class="b bare fitbox" style="--x:20.776;--w:0.712;--y:397.395;--h:1.096"><p class="fit" style="font-size:calc(0.9862 * var(--pt));font-weight:300;line-height:calc(1.2821 * var(--pt))"><span style="font-size:calc(0.9862 * var(--pt))">2</span></p></div>
+<div class="b bare fitbox" style="--x:37.753;--w:0.712;--y:397.286;--h:1.096"><p class="fit" style="font-size:calc(0.9862 * var(--pt));font-weight:300;line-height:calc(1.2821 * var(--pt))"><span style="font-size:calc(0.9862 * var(--pt))">3</span></p></div>
+<div class="b bare fitbox" style="--x:7.835;--w:5.580;--y:396.738;--h:2.082"><p class="fit" style="font-size:calc(1.7533 * var(--pt));font-weight:400;line-height:1.2em"><span style="color:rgb(90, 72, 184)">Retain</span></p></div>
+<div class="b bare fitbox" style="--x:22.899;--w:12.110;--y:396.847;--h:2.082"><p class="fit" style="font-size:calc(1.7533 * var(--pt));font-weight:400;line-height:1.2em"><span style="color:rgb(90, 72, 184)">Focused Built</span></p></div>
+<div class="b bare" style="--x:3.087;--w:49.863;--y:390.162;--h:4.823;background:#e7e7e2;border:1px solid rgb(90, 72, 184);border-radius:12px;z-index:1"></div>
+<div class="b bare fitbox" style="--x:4.868;--w:31.000;--y:391.368;--h:2.411;z-index:2"><p class="fit" style="font-size:calc(1.9725 * var(--pt));font-weight:600;line-height:calc(2.5642 * var(--pt))"><span style="font-size:calc(1.9725 * var(--pt));font-weight:600">Respond · AI Fraud Detector</span></p></div>
+<div class="b bare fitbox" style="--x:3.087;--w:49.863;--y:425.886;--h:4.602"><p class="fit" style="font-size:calc(1.3150 * var(--pt));font-weight:200;line-height:calc(2.1916 * var(--pt))"><span style="font-size:calc(1.3150 * var(--pt));font-weight:200;color:rgb(22, 22, 22)">Paste a suspicious message for a risk rating, the red flags and next steps. Never legal or financial advice.</span></p></div>
+<div class="b bare fitbox" style="--x:4.867;--w:23.151;--y:450.542;--h:8.766"><p class="fit" style="font-size:calc(1.3150 * var(--pt));font-weight:200;line-height:calc(1.7533 * var(--pt))"><span style="font-size:calc(1.3150 * var(--pt));font-weight:200;color:rgb(22, 22, 22)">Replaces fragmented advice with a step-by-step response guide and beyond-the-bank helplines, acting as a high-intent secondary acquisition point.</span></p></div>
+<div class="b bare fitbox" style="--x:29.799;--w:21.251;--y:450.542;--h:8.766"><p class="fit" style="font-size:calc(1.3150 * var(--pt));font-weight:200;line-height:calc(1.7533 * var(--pt))"><span style="font-size:calc(1.3150 * var(--pt));font-weight:200;color:rgb(22, 22, 22)">Supports emotionally overwhelmed victims by replacing fear with clarity and comfort through actionable guidance.</span></p></div>
+<div class="b bare fitbox" style="--x:5.817;--w:0.475;--y:448.350;--h:1.096"><p class="fit" style="font-size:calc(0.9862 * var(--pt));font-weight:300;line-height:calc(1.2821 * var(--pt))"><span style="font-size:calc(0.9862 * var(--pt))">1</span></p></div>
+<div class="b bare fitbox" style="--x:30.630;--w:0.712;--y:448.350;--h:1.096"><p class="fit" style="font-size:calc(0.9862 * var(--pt));font-weight:300;line-height:calc(1.2821 * var(--pt))"><span style="font-size:calc(0.9862 * var(--pt))">2</span></p></div>
+<div class="b bare fitbox" style="--x:7.835;--w:19.114;--y:447.802;--h:2.082"><p class="fit" style="font-size:calc(1.7533 * var(--pt));font-weight:400;line-height:1.2em"><span style="color:rgb(90, 72, 184)">Streamlined recovery</span></p></div>
+<div class="b bare fitbox" style="--x:32.767;--w:14.603;--y:447.802;--h:2.082"><p class="fit" style="font-size:calc(1.7533 * var(--pt));font-weight:400;line-height:1.2em"><span style="color:rgb(90, 72, 184)">Calm over Panic</span></p></div>
+<div class="b bare" style="--x:3.087;--w:49.863;--y:441.227;--h:4.823;background:#e7e7e2;border:1px solid rgb(90, 72, 184);border-radius:12px;z-index:1"></div>
+<div class="b bare fitbox" style="--x:4.868;--w:23.000;--y:442.433;--h:2.411;z-index:2"><p class="fit" style="font-size:calc(1.9725 * var(--pt));font-weight:600;line-height:calc(2.5642 * var(--pt))"><span style="font-size:calc(1.9725 * var(--pt));font-weight:600">Recover · SOS Mode</span></p></div>
+<div class="b bare fitbox" style="--x:3.087;--w:49.863;--y:476.951;--h:4.602"><p class="fit" style="font-size:calc(1.3150 * var(--pt));font-weight:200;line-height:calc(2.1916 * var(--pt))"><span style="font-size:calc(1.3150 * var(--pt));font-weight:200;color:rgb(22, 22, 22)">Step-by-step help for the most overwhelming moments, with a directory of help.</span></p></div>
+<div class="b bare fitbox" id="tested" style="--x:-0.119;--w:49.982;--y:237.462;--h:3.287"><p class="fit" style="font-size:calc(1.7533 * var(--pt));font-weight:300;line-height:calc(2.3012 * var(--pt))"><span style="font-weight:300;letter-spacing:0.08em;color:rgb(119, 119, 111);text-transform:uppercase">05 Service Design</span></p></div>
+<div class="b bare fitbox" style="--x:-0.119;--w:47.608;--y:241.407;--h:6.575"><p class="fit" style="font-size:calc(2.6299 * var(--pt));font-weight:600;line-height:calc(3.2874 * var(--pt))"><span style="font-size:calc(2.6299 * var(--pt));font-weight:600;color:rgb(22, 22, 22)">Designed to prepare you for the moment, and support through it.</span></p></div>
+<button type="button" class="b bare map-btn" id="map-open" aria-haspopup="dialog" style="--x:87.500;--w:12.500;--y:171.494;--h:3.945">See mapping</button>
+<div class="b bare fitbox" style="--x:0.000;--w:80.850;--y:249.625;--h:9.643"><p class="fit" style="font-size:calc(1.9725 * var(--pt));font-weight:300;line-height:calc(3.2874 * var(--pt))"><span style="font-size:calc(1.9725 * var(--pt));font-weight:300;color:rgb(22, 22, 22)">EEZ was designed to prepare users before the fraud arrives, through gamified educational bites, during the moment by supporting to detect if it really is a fraduelent message and after by streamlining the available support resources.</span></p></div>
+<div class="b bare fitbox" style="--x:1.781;--w:17.690;--y:272.966;--h:2.192"><p class="fit" style="font-size:calc(1.3150 * var(--pt));font-weight:300;line-height:calc(2.3012 * var(--pt))"><span style="font-size:calc(1.3150 * var(--pt));font-weight:300;color:rgb(119, 119, 111)">Assess + Nudge</span></p></div>
+<div class="b bare fitbox" style="--x:1.781;--w:18.283;--y:275.158;--h:2.959"><p class="fit" style="font-size:calc(1.9725 * var(--pt));font-weight:600;line-height:calc(2.9587 * var(--pt))"><span style="font-size:calc(1.9725 * var(--pt));font-weight:600;color:rgb(22, 22, 22)">Leakability Score</span></p></div>
+<div class="b bare fitbox" style="--x:26.238;--w:18.402;--y:272.966;--h:2.192"><p class="fit" style="font-size:calc(1.3150 * var(--pt));font-weight:300;line-height:calc(2.3012 * var(--pt))"><span style="font-size:calc(1.3150 * var(--pt));font-weight:300;color:rgb(119, 119, 111)">Detect</span></p></div>
+<div class="b bare fitbox" style="--x:26.238;--w:18.521;--y:275.158;--h:2.959"><p class="fit" style="font-size:calc(1.9725 * var(--pt));font-weight:600;line-height:calc(2.9587 * var(--pt))"><span style="font-size:calc(1.9725 * var(--pt));font-weight:600;color:rgb(22, 22, 22)">AI Fraud Detector</span></p></div>
+<div class="b bare fitbox" style="--x:53.307;--w:11.160;--y:272.966;--h:2.192"><p class="fit" style="font-size:calc(1.3150 * var(--pt));font-weight:300;line-height:calc(2.3012 * var(--pt))"><span style="font-size:calc(1.3150 * var(--pt));font-weight:300;color:rgb(119, 119, 111)">Support</span></p></div>
+<div class="b bare fitbox" style="--x:53.307;--w:11.160;--y:275.158;--h:2.959"><p class="fit" style="font-size:calc(1.9725 * var(--pt));font-weight:600;line-height:calc(2.9587 * var(--pt))"><span style="font-size:calc(1.9725 * var(--pt));font-weight:600;color:rgb(22, 22, 22)">SOS Mode</span></p></div>
+<div class="b bare fitbox" style="--x:30.749;--w:11.872;--y:266.172;--h:2.192"><p class="fit" style="font-size:calc(1.5341 * var(--pt));font-weight:400;line-height:calc(2.1916 * var(--pt));text-align:center"><span style="font-size:calc(1.5341 * var(--pt));font-weight:400;letter-spacing:0em;color:rgb(90, 72, 184)">During</span></p></div>
+<div class="b bare fitbox" style="--x:6.174;--w:11.872;--y:266.172;--h:2.192"><p class="fit" style="text-align:center;font-size:calc(1.5341 * var(--pt));font-weight:400;line-height:calc(2.1916 * var(--pt))"><span style="font-size:calc(1.5341 * var(--pt));font-weight:400;color:rgb(90, 72, 184)">Before</span></p></div>
+<div class="b bare fitbox" style="--x:54.137;--w:11.872;--y:266.172;--h:2.192"><p class="fit" style="font-size:calc(1.5341 * var(--pt));font-weight:400;line-height:calc(2.1916 * var(--pt));text-align:center"><span style="font-size:calc(1.5341 * var(--pt));font-weight:400;letter-spacing:0em;color:rgb(90, 72, 184)">After</span></p></div>
+<div class="b bare fitbox" style="--x:7.599;--w:6.648;--y:290.718;--h:3.945"><p class="fit" style="font-size:calc(1.3150 * var(--pt));font-weight:300;line-height:calc(2.0820 * var(--pt));text-align:center"><span style="font-size:calc(1.3150 * var(--pt));font-weight:300;color:rgb(22, 22, 22)">Message arrives</span></p></div>
+<div class="b bare fitbox" style="--x:31.699;--w:7.242;--y:290.718;--h:3.945"><p class="fit" style="font-size:calc(1.3150 * var(--pt));font-weight:300;line-height:calc(2.0820 * var(--pt));text-align:center"><span style="font-size:calc(1.3150 * var(--pt));font-weight:300;color:rgb(22, 22, 22)">Person is persuaded</span></p></div>
+<div class="b bare fitbox" style="--x:55.8;--w:6.055;--y:290.718;--h:3.945"><p class="fit" style="font-size:calc(1.3150 * var(--pt));font-weight:300;line-height:calc(2.0820 * var(--pt));text-align:center"><span style="font-size:calc(1.3150 * var(--pt));color:rgb(22, 22, 22)">Payment sent</span></p></div>
+<div class="b bare fitbox" style="--x:76.577;--w:6.411;--y:290.718;--h:3.945"><p class="fit" style="font-size:calc(1.3150 * var(--pt));font-weight:300;line-height:calc(2.0820 * var(--pt));text-align:center"><span style="font-size:calc(1.3150 * var(--pt));font-weight:300;color:rgb(161, 161, 161)">Detection</span></p></div>
+<div class="b bare fitbox" style="--x:95.014;--w:4.986;--y:290.718;--h:3.945"><p class="fit" style="font-size:calc(1.3150 * var(--pt));font-weight:300;line-height:calc(2.0820 * var(--pt));text-align:center"><span style="font-size:calc(1.3150 * var(--pt));font-weight:300;color:rgb(161, 161, 161)">Dispute</span></p></div>
+<div class="b bare fitbox" style="--x:65.452;--w:34.548;--y:297.512;--h:2.082"><p class="fit" style="font-size:calc(1.3150 * var(--pt));font-weight:300;line-height:calc(2.0820 * var(--pt));text-align:center"><span style="color:rgb(161, 161, 161)">Bank’s view begins</span></p></div>
+<div class="b bare fitbox" style="--x:1.188;--w:66.247;--y:297.183;--h:2.082"><p class="fit" style="font-size:calc(1.7533 * var(--pt));font-weight:400;line-height:calc(2.0820 * var(--pt));text-align:center"><span style="font-size:calc(1.7533 * var(--pt));font-weight:400;letter-spacing:0em;color:rgb(90, 72, 184)">EEZ Functions here</span></p></div>
+<div class="b bare fitbox" id="problem" style="--x:-0.119;--w:49.982;--y:171.823;--h:3.287"><p class="fit" style="font-size:calc(1.7533 * var(--pt));font-weight:300;line-height:calc(2.3012 * var(--pt))"><span style="font-size:calc(1.7533 * var(--pt));font-weight:300;letter-spacing:0.08em;color:rgb(119, 119, 111);text-transform:uppercase">04 The Gap</span></p></div>
+<div class="b bare fitbox" style="--x:-0.119;--w:49.982;--y:175.768;--h:6.575"><p class="fit" style="font-size:calc(2.6299 * var(--pt));font-weight:600;line-height:calc(3.2874 * var(--pt))"><span style="font-size:calc(2.6299 * var(--pt));font-weight:600;color:rgb(22, 22, 22)">The problem isn’t unauthorized access. It’s authorized deception.</span></p></div>
+<div class="b bare fitbox" style="--x:0.000;--w:80.850;--y:184.206;--h:6.465"><p class="fit" style="font-size:calc(1.9725 * var(--pt));font-weight:300;line-height:calc(3.2874 * var(--pt))"><span style="font-size:calc(1.9725 * var(--pt));font-weight:300;color:rgb(22, 22, 22)">Banks have built sophisticated defenses against unauthorized transactions, but social engineering operates outside that perimeter. </span></p></div>
+<div class="b bare fitbox" style="--x:0.000;--w:6.648;--y:201.410;--h:3.945"><p class="fit" style="font-size:calc(1.3150 * var(--pt));font-weight:200;line-height:calc(2.0820 * var(--pt));text-align:center"><span style="font-size:calc(1.3150 * var(--pt));font-weight:200;color:rgb(22, 22, 22)">Message arrives</span></p></div>
+<div class="b bare fitbox" style="--x:17.690;--w:7.242;--y:201.410;--h:3.945"><p class="fit" style="font-size:calc(1.3150 * var(--pt));font-weight:200;line-height:calc(2.0820 * var(--pt));text-align:center"><span style="font-size:calc(1.3150 * var(--pt));font-weight:200;color:rgb(22, 22, 22)">Person is persuaded</span></p></div>
+<div class="b bare fitbox" style="--x:36.923;--w:6.055;--y:201.410;--h:3.945"><p class="fit" style="font-size:calc(1.3150 * var(--pt));font-weight:200;line-height:calc(2.0820 * var(--pt));text-align:center"><span style="font-size:calc(1.3150 * var(--pt));font-weight:200;color:rgb(22, 22, 22)">Payment sent</span></p></div>
+<div class="b bare fitbox" style="--x:55.562;--w:6.411;--y:201.410;--h:3.945"><p class="fit" style="font-size:calc(1.3150 * var(--pt));font-weight:200;line-height:calc(2.0820 * var(--pt));text-align:center"><span style="font-size:calc(1.3150 * var(--pt));font-weight:200;color:rgb(22, 22, 22)">Detection</span></p></div>
+<div class="b bare fitbox" style="--x:74.855;--w:5.046;--y:201.410;--h:3.945"><p class="fit" style="font-size:calc(1.3150 * var(--pt));font-weight:200;line-height:calc(2.0820 * var(--pt));text-align:center"><span style="font-size:calc(1.3150 * var(--pt));font-weight:200;color:rgb(22, 22, 22)">Dispute</span></p></div>
+<div class="b bare fitbox" style="--x:0.000;--w:46.421;--y:207.875;--h:2.082"><p class="fit" style="font-size:calc(1.3150 * var(--pt));font-weight:300;line-height:calc(2.0820 * var(--pt));text-align:center"><span style="color:rgb(119, 119, 111)">No visibility for the bank</span></p></div>
+<div class="b bare fitbox" style="--x:46.302;--w:34.548;--y:208.204;--h:2.082"><p class="fit" style="font-size:calc(1.3150 * var(--pt));font-weight:300;line-height:calc(2.0820 * var(--pt));text-align:center"><span style="color:rgb(90, 72, 184)">Bank’s view begins</span></p></div>
+<div class="b bare fitbox" style="--x:0.000;--w:80.850;--y:215.765;--h:5.917"><p class="fit" style="font-size:calc(1.3150 * var(--pt));font-weight:300;line-height:calc(1.9725 * var(--pt))"><span style="font-size:calc(1.3150 * var(--pt));font-weight:300;letter-spacing:0em;color:rgb(22, 22, 22)">By manipulating users through texts, DMs, and phone calls, fraudsters convince people to authorize payments themselves, bypassing conventional detection layers. By the time the deception is recognized, the money has moved, leaving users and banks to absorb the cost through a reactive fraud recovery cycle.</span></p></div>
+<div class="b bare fitbox" id="turning" style="--x:0.119;--w:49.982;--y:104.211;--h:3.287"><p class="fit" style="font-size:calc(1.7533 * var(--pt));font-weight:300;line-height:calc(2.3012 * var(--pt))"><span style="font-size:calc(1.7533 * var(--pt));font-weight:300;letter-spacing:0.08em;color:rgb(119, 119, 111);text-transform:uppercase">03 Market Research</span></p></div>
+<div class="b bare fitbox" style="--x:0.119;--w:49.982;--y:108.156;--h:6.575"><p class="fit" style="font-size:calc(2.6299 * var(--pt));font-weight:600;line-height:calc(3.2874 * var(--pt))"><span style="font-size:calc(2.6299 * var(--pt));font-weight:600;color:rgb(22, 22, 22)">We assumed older adults were our audience. We were wrong.</span></p></div>
+<div class="b bare fitbox" style="--x:0.119;--w:83.343;--y:116.594;--h:9.424"><p class="fit" style="font-size:calc(1.9725 * var(--pt));font-weight:300;line-height:calc(3.2874 * var(--pt))"><span style="font-size:calc(1.9725 * var(--pt));font-weight:300;color:rgb(22, 22, 22)">Starting to unravel through the question, we intentionally designed workshops to test our assumption and learn about how victims, banks, fintechs, support groups, and caregivers show up during these moments.</span></p></div>
+<div class="b bare fitbox" style="--x:0.000;--w:30.393;--y:148.920;--h:4.383"><p class="fit" style="font-size:calc(1.7533 * var(--pt));font-weight:300;line-height:calc(2.3012 * var(--pt));text-align:center"><span style="font-weight:300;font-style:italic;color:rgb(22, 22, 22)">Which of these look like fraudulent messages to you?</span></p></div>
+<div class="b bare fitbox" style="--x:35.735;--w:30.393;--y:148.920;--h:4.383"><p class="fit" style="font-size:calc(1.7533 * var(--pt));font-weight:300;line-height:calc(2.3012 * var(--pt));text-align:center"><span style="font-weight:300;font-style:italic;color:rgb(22, 22, 22)">What services are designed to manage fraud interactions?</span></p></div>
+<div class="b bare fitbox" style="--x:69.607;--w:30.393;--y:148.920;--h:4.383"><p class="fit" style="font-size:calc(1.7533 * var(--pt));font-weight:300;line-height:calc(2.3012 * var(--pt));text-align:center"><span style="font-weight:300;font-style:italic;color:rgb(22, 22, 22)">What did you feel while going through financial fraud?</span></p></div>
+<div class="b bare fitbox" id="question" style="--x:0.000;--w:49.982;--y:61.475;--h:3.287"><p class="fit" style="font-size:calc(1.7533 * var(--pt));font-weight:300;line-height:calc(2.3012 * var(--pt))"><span style="font-weight:300;letter-spacing:0.08em;color:rgb(119, 119, 111);text-transform:uppercase">02 STARTING QUESTION</span></p></div>
+<div class="b bare fitbox" style="--x:0.000;--w:99.964;--y:70.241;--h:17.314"><p class="fit" style="font-size:calc(3.5066 * var(--pt));font-weight:600;line-height:calc(4.1641 * var(--pt))"><span style="font-size:calc(3.5066 * var(--pt));font-weight:600;letter-spacing:-0.01em;color:rgb(22, 22, 22)">How might we support users through the redemption journey by providing emotional support and a single, de-fragmented source of information on how to handle these moments?</span></p></div>
+<div class="b bare fitbox" id="context" style="--x:0.000;--w:49.982;--y:12.711;--h:3.287"><p class="fit" style="font-size:calc(1.7533 * var(--pt));font-weight:300;line-height:calc(2.3012 * var(--pt))"><span style="font-size:calc(1.7533 * var(--pt));font-weight:300;letter-spacing:0.08em;color:rgb(119, 119, 111);text-transform:uppercase">01 Context</span></p></div>
+<div class="b bare fitbox" style="--x:0.000;--w:49.982;--y:16.656;--h:3.287"><p class="fit" style="font-size:calc(2.1916 * var(--pt));font-weight:600;line-height:calc(3.2874 * var(--pt))"><span style="font-size:calc(2.1916 * var(--pt));font-weight:600;color:rgb(22, 22, 22)">The gap was in the people, not the pipes.</span></p></div>
+<div class="b bare fitbox" style="--x:0.000;--w:49.982;--y:21.807;--h:23.231"><p class="fit" style="font-size:calc(1.9725 * var(--pt));font-weight:300;line-height:calc(3.2874 * var(--pt))"><span style="font-size:calc(1.9725 * var(--pt));font-weight:300;color:rgb(22, 22, 22)">Personal financial data moves invisibly across banks, fintechs, and regulators, creating breach and leak points that social engineering exploits. Rather than treating fraud purely as a technical security failure, EEZ targets the human decision moment under urgency, where intervention can prevent loss for both users and institutions.</span></p></div>
+<div class="b bare fitbox" style="--x:62.567;--w:8.548;--y:29.313;--h:3.068"><p class="fit" style="font-size:calc(3.5066 * var(--pt));font-weight:600;line-height:calc(4.1641 * var(--pt))"><span style="font-size:calc(3.5066 * var(--pt));font-weight:600;letter-spacing:-0.01em;color:rgb(90, 72, 184)">85%</span></p></div>
+<div class="b bare fitbox" style="--x:73.608;--w:24.219;--y:28.217;--h:4.822"><p class="fit" style="font-size:calc(1.5341 * var(--pt));font-weight:300;line-height:calc(2.6299 * var(--pt))"><span style="font-size:calc(1.5341 * var(--pt));font-weight:300;color:rgb(22, 22, 22)">of cyber-enabled fraud losses driven by social engineering²</span></p></div>
+<div class="b bare fitbox" style="--x:59.243;--w:11.872;--y:19.286;--h:3.068"><p class="fit" style="font-size:calc(3.5066 * var(--pt));font-weight:600;line-height:calc(4.1641 * var(--pt))"><span style="font-size:calc(3.5066 * var(--pt));font-weight:600;letter-spacing:-0.01em;color:rgb(90, 72, 184)">$2.6M</span></p></div>
+<div class="b bare fitbox" style="--x:73.608;--w:19.945;--y:18.081;--h:4.822"><p class="fit" style="font-size:calc(1.5341 * var(--pt));font-weight:300;line-height:calc(2.6299 * var(--pt))"><span style="font-size:calc(1.5341 * var(--pt));font-weight:300;color:rgb(22, 22, 22)">consumers reported fraud to the FTC in 2024.¹</span></p></div>
+<div class="b bare fitbox" style="--x:61.261;--w:9.797;--y:39.434;--h:3.100"><p class="fit" style="font-size:calc(3.5066 * var(--pt));font-weight:600;line-height:calc(4.1641 * var(--pt))"><span style="font-size:calc(3.5066 * var(--pt));font-weight:600;letter-spacing:-0.01em;color:rgb(90, 72, 184)">$90B</span></p></div>
+<div class="b bare fitbox" style="--x:73.608;--w:22.676;--y:38.901;--h:4.822"><p class="fit" style="font-size:calc(1.5341 * var(--pt));font-weight:300;line-height:calc(2.6299 * var(--pt))"><span style="font-size:calc(1.5341 * var(--pt));font-weight:300;color:rgb(22, 22, 22)">global fraud-prevention market projected by 2030.³</span></p></div>
+</div>
+
+</main>
+</div>
+<script>
+  (function () {
+    var side = document.querySelector('.side');
+    if (!side) return;
+    // Inside the home page, the top button opens and closes the home page's left panel, not this page's own side
+    var embedded = window.parent !== window;
+    var KEY = 'eez-process';   // the process bar's own state
+    var HOME_KEY = 'eez-sidebar';   // the key the home page reads for its left panel
+    // Either button collapses or expands the sidebar, and the two stay in step
+    var sideToggles = document.querySelectorAll('.sidebar-toggle, .side-toggle');
+    function showSide(collapsed) {
+      side.classList.toggle('is-collapsed', collapsed);
+      sideToggles.forEach(function (u) {
+        u.setAttribute('aria-expanded', String(!collapsed));
+        u.setAttribute('aria-label', collapsed ? 'Expand sidebar' : 'Collapse sidebar');
+      });
+    }
+    function remember(collapsed) { try { localStorage.setItem(KEY, collapsed ? 'collapsed' : 'open'); } catch (err) { /* storage blocked: the state lasts for this page */ } }
+    if (!embedded) { try { showSide(localStorage.getItem(KEY) === 'collapsed'); } catch (err) { /* no storage */ } }
+    var navToggle = document.querySelector('.sidebar-toggle');
+    sideToggles.forEach(function (t) {
+      t.addEventListener('click', function () {
+        if (t === navToggle) {
+          // The nav button shows the home page's left panel
+          if (embedded) { window.parent.postMessage({ type: 'eez-toggle-sidebar' }, '*'); return; }
+          try { localStorage.setItem(HOME_KEY, 'open'); } catch (err) { /* no storage */ }
+          window.location.href = 'index.html';
+          return;
+        }
+        if (embedded) { window.parent.postMessage({ type: 'eez-toggle-sidebar' }, '*'); return; }
+        var collapsed = !side.classList.contains('is-collapsed');
+        showSide(collapsed);
+        remember(collapsed);
+      });
+    });
+    // The home page reports its left panel's state, so this button's label matches it
+    window.addEventListener('message', function (e) {
+      if (!embedded || e.source !== window.parent || !e.data || e.data.type !== 'eez-sidebar-state') return;
+      sideToggles.forEach(function (u) {
+        u.setAttribute('aria-expanded', String(!e.data.collapsed));
+        u.setAttribute('aria-label', e.data.collapsed ? 'Expand sidebar' : 'Collapse sidebar');
+      });
+    });
+    var pairs = [];
+    side.querySelectorAll('a[href^="#"]').forEach(function (a) {
+      var sec = document.getElementById(a.getAttribute('href').slice(1));
+      if (sec) pairs.push({ li: a.parentElement, sec: sec });
+    });
+    // the current section is the last one whose top has passed a line 35% down the screen
+    function setActive() {
+      var line = window.innerHeight * 0.35, current = pairs[0];
+      pairs.forEach(function (p) { if (p.sec.getBoundingClientRect().top <= line) current = p; });
+      pairs.forEach(function (p) { p.li.classList.toggle('is-active', p === current); });
+    }
+    var timer = null;
+    window.addEventListener('scroll', function () {
+      side.classList.add('is-scrolling');
+      clearTimeout(timer);
+      timer = setTimeout(function () { side.classList.remove('is-scrolling'); }, 900);
+      setActive();
+    }, { passive: true });
+    setActive();
+  })();
+
+  // Text that does not fit its box ends in "..." and the rest is dropped.
+  // Each .fit element gets as many lines as its box has room for.
+  (function () {
+    function fitAll() {
+      document.querySelectorAll('.fitbox, .card-body').forEach(function (box) {
+        var fit = box.querySelector(':scope > .fit');
+        if (!fit) return;
+        var cs = getComputedStyle(box);
+        var pad = parseFloat(cs.paddingTop) + parseFloat(cs.paddingBottom);
+        var other = 0;
+        Array.prototype.forEach.call(box.children, function (c) {
+          if (c === fit) return;
+          var s = getComputedStyle(c);
+          other += c.offsetHeight + parseFloat(s.marginTop) + parseFloat(s.marginBottom);
+        });
+        var lh = parseFloat(getComputedStyle(fit).lineHeight) || 16;
+        var avail = box.clientHeight - pad - other;
+        /* full text: no clamp */
+      });
+    }
+    fitAll();
+    window.addEventListener('resize', fitAll);
+    if (document.fonts) document.fonts.ready.then(fitAll);
+  })();
+(function () {
+  var btn = Array.prototype.slice.call(document.querySelectorAll('a.btn-link')).filter(function (a) { return /references/i.test(a.textContent); })[0];
+  var panel = document.getElementById('refs-panel');
+  if (!btn || !panel) return;
+  btn.addEventListener('click', function (e) {
+    e.preventDefault();
+    panel.hidden = !panel.hidden;
+    btn.setAttribute('aria-expanded', String(!panel.hidden));
+  });
+})();
+</script>
+<script>
+  // The Dark / Light setting comes from the home page: as a ?theme= parameter on load, and as a message when it changes
+  (function () {
+    var root = document.documentElement;
+    var q = new URLSearchParams(location.search).get("theme");
+    if (q === "light" || q === "dark") root.setAttribute("data-theme", q);
+    window.addEventListener("message", function (e) {
+      var d = e.data;
+      if (d && d.type === "theme" && (d.mode === "light" || d.mode === "dark")) root.setAttribute("data-theme", d.mode);
+    });
+  })();
+</script>
+<script src="text-editor.js"></script>
+<script src="design-editor.js"></script>
+<script src="critique.js?v=3"></script>
+
+<div class="map-dialog" id="map-dialog" role="dialog" aria-modal="true" aria-label="Service mapping" hidden>
+  <div class="map-carousel">
+    <button type="button" class="map-nav prev" aria-label="Previous image"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M15 6l-6 6 6 6" stroke="currentColor" stroke-width="1.6" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+      <figure class="map-slide">
+        <div class="map-card">
+          <div class="map-head"><p class="map-title">Co-Design Workshop</p><button type="button" class="map-close" aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="1.6" fill="none" stroke-linecap="round"/></svg></button></div>
+          <div class="map-frame"><img src="../Project%20EEZ/Media/Strip%201.png" alt="Co-Design Workshop"></div>
+        </div>
+      </figure>
+      <figure class="map-slide" hidden>
+        <div class="map-card">
+          <div class="map-head"><p class="map-title">Radical vs Practical</p><button type="button" class="map-close" aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="1.6" fill="none" stroke-linecap="round"/></svg></button></div>
+          <div class="map-frame"><img src="../Project%20EEZ/Media/Strip%202.png" alt="Radical vs Practical"></div>
+        </div>
+      </figure>
+      <figure class="map-slide" hidden>
+        <div class="map-card">
+          <div class="map-head"><p class="map-title">Log Frame</p><button type="button" class="map-close" aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="1.6" fill="none" stroke-linecap="round"/></svg></button></div>
+          <div class="map-frame"><img src="../Project%20EEZ/Media/Strip%203.png" alt="Log Frame"></div>
+        </div>
+      </figure>
+      <figure class="map-slide" hidden>
+        <div class="map-card">
+          <div class="map-head"><p class="map-title">Whiteboarding</p><button type="button" class="map-close" aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="1.6" fill="none" stroke-linecap="round"/></svg></button></div>
+          <div class="map-frame"><img src="../Project%20EEZ/Media/Strip%204.png" alt="Whiteboarding"></div>
+        </div>
+      </figure>
+    <button type="button" class="map-nav next" aria-label="Next image"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M9 6l6 6-6 6" stroke="currentColor" stroke-width="1.6" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+  </div>
+</div>
+<script>
+(function () {
+  var dlg = document.getElementById('map-dialog');
+  var open = document.getElementById('map-open');
+  if (!dlg || !open) return;
+  var slides = [].slice.call(dlg.querySelectorAll('.map-slide'));
+  var idx = 0;
+  function show(n) {
+    idx = (n + slides.length) % slides.length;
+    slides.forEach(function (s, k) { s.hidden = k !== idx; });
+  }
+  // the case page is one tall frame, so size the overlay to the part of the frame the reader can see
+  function fitToView() {
+    var top = 0, h = window.innerHeight;
+    try {
+      var fe = window.frameElement;
+      if (fe) {
+        var pr = fe.getBoundingClientRect();
+        top = Math.max(0, -pr.top);
+        h = Math.max(300, Math.min(window.parent.innerHeight, pr.bottom) - Math.max(0, pr.top));
+      }
+    } catch (err) { /* not framed: keep the full viewport */ }
+    dlg.style.top = top + 'px';
+    dlg.style.height = h + 'px';
+  }
+  function openDlg() { fitToView(); show(0); dlg.hidden = false; dlg.querySelector('.map-close').focus(); }
+  function closeDlg() { dlg.hidden = true; open.focus(); }
+  window.addEventListener('resize', function () { if (!dlg.hidden) fitToView(); });
+  open.addEventListener('click', openDlg);
+  dlg.querySelectorAll('.map-close').forEach(function (b) { b.addEventListener('click', closeDlg); });
+  dlg.querySelector('.prev').addEventListener('click', function () { show(idx - 1); });
+  dlg.querySelector('.next').addEventListener('click', function () { show(idx + 1); });
+  dlg.addEventListener('click', function (e) { if (e.target === dlg) closeDlg(); });
+  document.addEventListener('keydown', function (e) {
+    if (dlg.hidden) return;
+    if (e.key === 'Escape') closeDlg();
+    if (e.target.isContentEditable) return;
+    if (e.key === 'ArrowRight') show(idx + 1);
+    if (e.key === 'ArrowLeft') show(idx - 1);
+  });
+  show(0);
+})();
+</script>
+
+<div class="map-dialog" id="gallery-dialog" role="dialog" aria-modal="true" aria-label="Gallery" hidden>
+  <div class="map-carousel">
+    <button type="button" class="map-nav prev" aria-label="Previous image"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M15 6l-6 6 6 6" stroke="currentColor" stroke-width="1.6" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+      <figure class="map-slide">
+        <div class="map-card">
+          <div class="map-head"><p class="map-title">Pop-up Outcome: Emotions experienced through fraud cycle</p><button type="button" class="map-close" aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="1.6" fill="none" stroke-linecap="round"/></svg></button></div>
+          <div class="map-frame"><img src="../Project%20EEZ/Media/Gallery/Research%20Phase%2001_3.png" alt="Research Phase 01_3"></div>
+        </div>
+      </figure>
+      <figure class="map-slide" hidden>
+        <div class="map-card">
+          <div class="map-head"><p class="map-title">EEZ Learning: Phygital workshop with students at Parsons.</p><button type="button" class="map-close" aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="1.6" fill="none" stroke-linecap="round"/></svg></button></div>
+          <div class="map-frame"><img src="../Project%20EEZ/Media/Gallery/Research%20Phase%2002.png" alt="Research Phase 02"></div>
+        </div>
+      </figure>
+      <figure class="map-slide" hidden>
+        <div class="map-card">
+          <div class="map-head"><p class="map-title">EEZ Learning: Phygital Workshop 2, with undergrad students at Parsons.</p><button type="button" class="map-close" aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="1.6" fill="none" stroke-linecap="round"/></svg></button></div>
+          <div class="map-frame"><img src="../Project%20EEZ/Media/Gallery/Screenshot%202026-12-01%20at%2011.43.42%E2%80%AFAM.png" alt="Screenshot 2026-12-01 at 11.43.42 AM"></div>
+        </div>
+      </figure>
+      <figure class="map-slide" hidden>
+        <div class="map-card">
+          <div class="map-head"><p class="map-title">Stakeholder Mapping</p><button type="button" class="map-close" aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="1.6" fill="none" stroke-linecap="round"/></svg></button></div>
+          <div class="map-frame"><img src="../Project%20EEZ/Media/Gallery/Research%20Phase%2002_hero.png" alt="Research Phase 02_hero"></div>
+        </div>
+      </figure>
+      <figure class="map-slide" hidden>
+        <div class="map-card">
+          <div class="map-head"><p class="map-title">Survey Design, to gauge Financial Fraud Experiences.</p><button type="button" class="map-close" aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="1.6" fill="none" stroke-linecap="round"/></svg></button></div>
+          <div class="map-frame"><img src="../Project%20EEZ/Media/Gallery/Screenshot%202026-12-14%20at%2010.32.31%E2%80%AFAM.png" alt="Screenshot 2026-12-14 at 10.32.31 AM"></div>
+        </div>
+      </figure>
+      <figure class="map-slide" hidden>
+        <div class="map-card">
+          <div class="map-head"><p class="map-title">Outreach Messages</p><button type="button" class="map-close" aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="1.6" fill="none" stroke-linecap="round"/></svg></button></div>
+          <div class="map-frame"><img src="../Project%20EEZ/Media/Gallery/Screenshot%202026-12-14%20at%2010.33.07%E2%80%AFAM.png" alt="Screenshot 2026-12-14 at 10.33.07 AM"></div>
+        </div>
+      </figure>
+      <figure class="map-slide" hidden>
+        <div class="map-card">
+          <div class="map-head"><p class="map-title">Outreach Matrix</p><button type="button" class="map-close" aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="1.6" fill="none" stroke-linecap="round"/></svg></button></div>
+          <div class="map-frame"><img src="../Project%20EEZ/Media/Gallery/Screenshot%202026-12-14%20at%2010.33.26%E2%80%AFAM.png" alt="Screenshot 2026-12-14 at 10.33.26 AM"></div>
+        </div>
+      </figure>
+      <figure class="map-slide" hidden>
+        <div class="map-card">
+          <div class="map-head"><p class="map-title">Early Stakeholder Mapping</p><button type="button" class="map-close" aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="1.6" fill="none" stroke-linecap="round"/></svg></button></div>
+          <div class="map-frame"><img src="../Project%20EEZ/Media/Gallery/Screenshot%202026-12-14%20at%2010.33.41%E2%80%AFAM.png" alt="Screenshot 2026-12-14 at 10.33.41 AM"></div>
+        </div>
+      </figure>
+      <figure class="map-slide" hidden>
+        <div class="map-card">
+          <div class="map-head"><p class="map-title">Understanding audience response on Early branding</p><button type="button" class="map-close" aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="1.6" fill="none" stroke-linecap="round"/></svg></button></div>
+          <div class="map-frame"><img src="../Project%20EEZ/Media/Gallery/Screenshot%202026-12-14%20at%2010.33.59%E2%80%AFAM.png" alt="Screenshot 2026-12-14 at 10.33.59 AM"></div>
+        </div>
+      </figure>
+      <figure class="map-slide" hidden>
+        <div class="map-card">
+          <div class="map-head"><p class="map-title">Mapping Research Insights</p><button type="button" class="map-close" aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="1.6" fill="none" stroke-linecap="round"/></svg></button></div>
+          <div class="map-frame"><img src="../Project%20EEZ/Media/Gallery/Screenshot%202026-12-14%20at%2010.34.12%E2%80%AFAM.png" alt="Screenshot 2026-12-14 at 10.34.12 AM"></div>
+        </div>
+      </figure>
+      <figure class="map-slide" hidden>
+        <div class="map-card">
+          <div class="map-head"><p class="map-title">Mapping for Service Design</p><button type="button" class="map-close" aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="1.6" fill="none" stroke-linecap="round"/></svg></button></div>
+          <div class="map-frame"><img src="../Project%20EEZ/Media/Gallery/Screenshot%202026-12-14%20at%2010.34.39%E2%80%AFAM.png" alt="Screenshot 2026-12-14 at 10.34.39 AM"></div>
+        </div>
+      </figure>
+      <figure class="map-slide" hidden>
+        <div class="map-card">
+          <div class="map-head"><p class="map-title">Sense Making</p><button type="button" class="map-close" aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="1.6" fill="none" stroke-linecap="round"/></svg></button></div>
+          <div class="map-frame"><img src="../Project%20EEZ/Media/Gallery/Screenshot%202026-12-14%20at%2010.34.46%E2%80%AFAM.png" alt="Screenshot 2026-12-14 at 10.34.46 AM"></div>
+        </div>
+      </figure>
+      <figure class="map-slide" hidden>
+        <div class="map-card">
+          <div class="map-head"><p class="map-title">The early &#x27;What&#x27; &#x27;Why&#x27; and &#x27;How&#x27;</p><button type="button" class="map-close" aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="1.6" fill="none" stroke-linecap="round"/></svg></button></div>
+          <div class="map-frame"><img src="../Project%20EEZ/Media/Gallery/Screenshot%202026-12-14%20at%2010.35.11%E2%80%AFAM.png" alt="Screenshot 2026-12-14 at 10.35.11 AM"></div>
+        </div>
+      </figure>
+      <figure class="map-slide" hidden>
+        <div class="map-card">
+          <div class="map-head"><p class="map-title">Product and Brand Testing</p><button type="button" class="map-close" aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="1.6" fill="none" stroke-linecap="round"/></svg></button></div>
+          <div class="map-frame"><img src="../Project%20EEZ/case-study/assets/gallery/Testing%201.jpg" alt="Testing 1"></div>
+        </div>
+      </figure>
+      <figure class="map-slide" hidden>
+        <div class="map-card">
+          <div class="map-head"><p class="map-title">Learning Design Testing</p><button type="button" class="map-close" aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="1.6" fill="none" stroke-linecap="round"/></svg></button></div>
+          <div class="map-frame"><img src="../Project%20EEZ/Media/Gallery/Testing%203.png" alt="Testing 3"></div>
+        </div>
+      </figure>
+      <figure class="map-slide" hidden>
+        <div class="map-card">
+          <div class="map-head"><p class="map-title">Phygital Workshop Cards</p><button type="button" class="map-close" aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="1.6" fill="none" stroke-linecap="round"/></svg></button></div>
+          <div class="map-frame"><img src="../Project%20EEZ/Media/Gallery/Testing%204.png" alt="Testing 4"></div>
+        </div>
+      </figure>
+      <figure class="map-slide" hidden>
+        <div class="map-card">
+          <div class="map-head"><p class="map-title">Business Model Testing</p><button type="button" class="map-close" aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="1.6" fill="none" stroke-linecap="round"/></svg></button></div>
+          <div class="map-frame"><img src="../Project%20EEZ/Media/Gallery/Testing%205.png" alt="Testing 5"></div>
+        </div>
+      </figure>
+      <figure class="map-slide" hidden>
+        <div class="map-card">
+          <div class="map-head"><p class="map-title">Phygital workshop feedback</p><button type="button" class="map-close" aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="1.6" fill="none" stroke-linecap="round"/></svg></button></div>
+          <div class="map-frame"><img src="../Project%20EEZ/case-study/assets/gallery/Testing%206.jpg" alt="Testing 6"></div>
+        </div>
+      </figure>
+    <button type="button" class="map-nav next" aria-label="Next image"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M9 6l6 6-6 6" stroke="currentColor" stroke-width="1.6" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+  </div>
+</div>
+<script>
+(function () {
+  var dlg = document.getElementById('gallery-dialog');
+  var open = document.getElementById('gallery-open');
+  if (!dlg || !open) return;
+  var slides = [].slice.call(dlg.querySelectorAll('.map-slide'));
+  var idx = 0;
+  function show(n) {
+    idx = (n + slides.length) % slides.length;
+    slides.forEach(function (s, k) { s.hidden = k !== idx; });
+  }
+  function fitToView() {
+    var top = 0, h = window.innerHeight;
+    try {
+      var fe = window.frameElement;
+      if (fe) {
+        var pr = fe.getBoundingClientRect();
+        top = Math.max(0, -pr.top);
+        h = Math.max(300, Math.min(window.parent.innerHeight, pr.bottom) - Math.max(0, pr.top));
+      }
+    } catch (err) { /* not framed: keep the full viewport */ }
+    dlg.style.top = top + 'px';
+    dlg.style.height = h + 'px';
+  }
+  function openDlg(e) { e.preventDefault(); fitToView(); show(0); dlg.hidden = false; dlg.querySelector('.map-close').focus(); }
+  function closeDlg() { dlg.hidden = true; open.focus(); }
+  open.addEventListener('click', openDlg);
+  dlg.querySelectorAll('.map-close').forEach(function (b) { b.addEventListener('click', closeDlg); });
+  dlg.querySelector('.prev').addEventListener('click', function () { show(idx - 1); });
+  dlg.querySelector('.next').addEventListener('click', function () { show(idx + 1); });
+  dlg.addEventListener('click', function (e) { if (e.target === dlg) closeDlg(); });
+  document.addEventListener('keydown', function (e) {
+    if (dlg.hidden) return;
+    if (e.key === 'Escape') closeDlg();
+    if (e.target.isContentEditable) return;
+    if (e.key === 'ArrowRight') show(idx + 1);
+    if (e.key === 'ArrowLeft') show(idx - 1);
+  });
+  window.addEventListener('resize', function () { if (!dlg.hidden) fitToView(); });
+  show(0);
+})();
+</script>
+</body>
+</html>
