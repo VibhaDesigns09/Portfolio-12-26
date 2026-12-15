@@ -296,6 +296,9 @@
     /* ---- Project Spatial Design case study: title, subheading, carousel, meta, rule, buttons ---- */
     .akda-page { --pt: calc(100cqw / 107.6); position: relative; display: flex; flex-direction: column; box-sizing: border-box; padding-top: calc(13.072 * var(--pt)); }
     .akda-foot { margin-top: auto; }
+    /* Inside the home page's window the case page is exactly the window's height, so the buttons below the carousel always show.
+       The page is zoomed by --fit and starts 53.5px above the window, so its height adds that back. */
+    html.embedded .akda-page { height: calc(100vh / var(--fit, 1) + 53.5px); }
     /* the case page never scrolls: it is exactly the height of the window, and its carousel scrolls sideways only */
     html, body { overflow: hidden; }
     .akda-title { width: 72.9%; font-size: calc(3.457 * var(--pt)); font-weight: 600; line-height: calc(4.1052 * var(--pt)); letter-spacing: -0.01em; color: var(--ink); }
