@@ -377,15 +377,6 @@
         <a href="https://www.thedecorjournalindia.com/avadh-utopia" target="_blank" rel="noopener">The Decor Journal India</a>
       </div>
     </div>
-    <div class="akda-drop">
-      <button type="button" class="akda-btn akda-toggle" aria-expanded="false" aria-controls="akda-companies">Companies</button>
-      <div class="akda-panel" id="akda-companies" hidden>
-        <a href="https://www.designerscircle.co.in/" target="_blank" rel="noopener">Designer's Circle</a>
-        <a href="https://www.iramsultan.com/" target="_blank" rel="noopener">Iram Sultan Design Studio</a>
-        <a href="https://www.instagram.com/amogh_archidesign/?hl=en" target="_blank" rel="noopener">Amogh Design Studio</a>
-        <a href="https://prdesigngroup.in/" target="_blank" rel="noopener">PR Design Group</a>
-      </div>
-    </div>
   </div>
   </div>
 
@@ -434,7 +425,7 @@
     [100, 400, 1000, 2000].forEach(function (ms) { setTimeout(fill, ms); });
     window.addEventListener("resize", fill);
   })();
-  // Publication and Companies: each opens its own list of links, and closes when you click away or press Escape
+  // Publication: opens its list of links, and closes when you click away or press Escape
   (function () {
     var toggles = document.querySelectorAll(".akda-toggle");
     function closeAll(except) {
