@@ -1,22 +1,20 @@
 {
   "redirects": [
     {
-      "source": "/",
-      "destination": "/HTML/index.html",
-      "permanent": false
-    },
-    {
-      "source": "/Interact.html",
-      "destination": "/HTML/index.html?play=1",
-      "permanent": false
-    },
-    {
-      "source": "/Play.html",
-      "destination": "/HTML/index.html?section=play",
+      "source": "/HTML/index.html",
+      "destination": "/",
       "permanent": false
     }
   ],
   "rewrites": [
+    {
+      "source": "/Play.html",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/Interact.html",
+      "destination": "/index.html"
+    },
     {
       "source": "/EEZ.html",
       "destination": "/HTML/project-eez.html"

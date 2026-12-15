@@ -10,7 +10,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@200;300;400;450;600&amp;display=swap" rel="stylesheet"/>
 <script>
   // The case study is a branch of the home page: opened on its own, it goes to the home page with the case open
-  if (!new URLSearchParams(location.search).get('embed')) location.replace('/HTML/index.html?case=eez');
+  if (!new URLSearchParams(location.search).get('embed')) location.replace('/?case=eez');
   else {
     document.documentElement.className += ' embedded';
     // scale to fit: the page is drawn at the side panel's width (813px); --fit zooms it to the window width
@@ -325,9 +325,9 @@
       <svg viewBox="0 0 24 24" aria-hidden="true"><rect width="18" height="18" x="3" y="3" rx="2"/><path d="M9 3v18"/></svg>
     </button>
     <nav class="nav-links">
-      <a href="/HTML/index.html" class="is-active" aria-current="page">Work</a>
-      <a href="/HTML/index.html">Play</a>
-      <a href="/HTML/index.html">About</a>
+      <a href="/" class="is-active" aria-current="page">Work</a>
+      <a href="/">Play</a>
+      <a href="/">About</a>
     </nav>
   </header></div>
 
@@ -621,7 +621,7 @@
           // The nav button shows the home page's left panel
           if (embedded) { window.parent.postMessage({ type: 'eez-toggle-sidebar' }, '*'); return; }
           try { localStorage.setItem(HOME_KEY, 'open'); } catch (err) { /* no storage */ }
-          window.location.href = '/HTML/index.html';
+          window.location.href = '/';
           return;
         }
         if (embedded) { window.parent.postMessage({ type: 'eez-toggle-sidebar' }, '*'); return; }

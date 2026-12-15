@@ -10,7 +10,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@200;300;400;450;600&amp;display=swap" rel="stylesheet"/>
 <script>
   // The Project Spatial Design case study is a branch of the home page: opened on its own, it goes to the home page with the case open
-  if (!new URLSearchParams(location.search).get('embed')) location.replace('/HTML/index.html?case=spatial');
+  if (!new URLSearchParams(location.search).get('embed')) location.replace('/?case=spatial');
   else {
     document.documentElement.className += ' embedded';
     // scale to fit: the page is drawn at the side panel's width (813px); --fit zooms it to the window width

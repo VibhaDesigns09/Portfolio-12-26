@@ -988,7 +988,7 @@
       <div class="contact">
         <a href="https://www.linkedin.com/in/vibhatourani/" class="contact-link" target="_blank" rel="noopener noreferrer"><span class="num">01</span>LinkedIn<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7h10v10" /><path d="M7 17 17 7" /></svg></a>
         <a href="https://www.instagram.com/bhahaha_vee/" class="contact-link" target="_blank" rel="noopener noreferrer"><span class="num">02</span>Instagram<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7h10v10" /><path d="M7 17 17 7" /></svg></a>
-        <a href="../Resume/Vibha_designs%20experiences.pdf" download="Vibha_designs experiences.pdf" class="contact-link"><span class="num">03</span>Resume<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/><path d="M12 15V3"/></svg></a>
+        <a href="Resume/Vibha_designs%20experiences.pdf" download="Vibha_designs experiences.pdf" class="contact-link"><span class="num">03</span>Resume<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/><path d="M12 15V3"/></svg></a>
       </div>
 
       <div class="status">
@@ -1004,8 +1004,8 @@
             <iframe class="case-frame" title="Project EEZ case study" allow="camera"></iframe>
       <div class="project-card">
       <div class="project-window project-eez">
-        <video class="project-video" poster="../Project%20EEZ/hero-poster.jpg" src="../Project%20EEZ/Hero%20video.mp4" autoplay muted loop playsinline preload="metadata" aria-label="Project EEZ hero video"></video>
-        <a class="project-hit" href="project-eez.html" aria-label="Project EEZ case study"></a>
+        <video class="project-video" poster="Project%20EEZ/hero-poster.jpg" src="Project%20EEZ/Hero%20video.mp4" autoplay muted loop playsinline preload="metadata" aria-label="Project EEZ hero video"></video>
+        <a class="project-hit" href="HTML/project-eez.html" aria-label="Project EEZ case study"></a>
         <div class="block surface-light-a project-sizer" aria-hidden="true">
           <p class="label">Type scale</p>
           <h1 class="t-title">Title</h1>
@@ -1055,8 +1055,8 @@
             <div class="swatch swatch-highlight">#0066cc</div>
           </div>
         </div>
-        <video class="project-video project-carelink-video" src="../Project%20CareLink/Media/Hero%20Video.mov" autoplay muted loop playsinline preload="metadata" aria-label="Project CareLink hero video"></video>
-        <a class="project-hit" href="project-carelink.html" aria-label="Project CareLink case study"></a>
+        <video class="project-video project-carelink-video" src="Project%20CareLink/Media/Hero%20Video.mov" autoplay muted loop playsinline preload="metadata" aria-label="Project CareLink hero video"></video>
+        <a class="project-hit" href="HTML/project-carelink.html" aria-label="Project CareLink case study"></a>
       </div>
 
       <!-- Second project window: Project Spatial Design, showing its hero from the project's Media folder -->
@@ -1088,8 +1088,8 @@
             <div class="swatch swatch-highlight">#0066cc</div>
           </div>
         </div>
-        <video class="project-video project-akda-video" src="../Project%20Spatial%20Design/Media/Hero_video.mp4" autoplay muted loop playsinline preload="metadata" aria-label="Mode Design hero video"></video>
-        <a class="project-hit" href="project-spatial-design.html" aria-label="Project Spatial Design case study"></a>
+        <video class="project-video project-akda-video" src="Project%20Spatial%20Design/Media/Hero_video.mp4" autoplay muted loop playsinline preload="metadata" aria-label="Mode Design hero video"></video>
+        <a class="project-hit" href="HTML/project-spatial-design.html" aria-label="Project Spatial Design case study"></a>
       </div>
 
       <div class="project-info info-spatial">
@@ -1104,7 +1104,7 @@
       <!-- Play: the touch lamp and the Cabo game, in the same grid as Work. Shown when Play is open. -->
       <div class="project-card play-card play-lamp">
         <div class="project-window play-window">
-          <video class="project-video" src="../Play%20Touchlamp/Hero_video.mov" autoplay muted loop playsinline preload="metadata" aria-label="Touch lamp hero video"></video>
+          <video class="project-video" src="Play%20Touchlamp/Hero_video.mov" autoplay muted loop playsinline preload="metadata" aria-label="Touch lamp hero video"></video>
           <a class="project-hit" href="#" aria-label="Touch lamp, open the lamp"></a>
         <div class="block surface-light-a project-sizer" aria-hidden="true">
           <p class="label">Type scale</p>
@@ -1134,8 +1134,8 @@
 
       <div class="project-card play-card">
         <div class="project-window play-window">
-          <video class="project-video" src="../Play%20Cabo/Media/Cabo_phone_mockup.mp4" autoplay muted loop playsinline preload="metadata" aria-label="Cabo hero video"></video>
-          <a class="project-hit" href="../Play%20Cabo/cabo.html" target="_blank" rel="noopener" aria-label="Cabo, play the game"></a>
+          <video class="project-video" src="Play%20Cabo/Media/Cabo_phone_mockup.mp4" autoplay muted loop playsinline preload="metadata" aria-label="Cabo hero video"></video>
+          <a class="project-hit" href="Play%20Cabo/cabo.html" target="_blank" rel="noopener" aria-label="Cabo, play the game"></a>
         <div class="block surface-light-a project-sizer" aria-hidden="true">
           <p class="label">Type scale</p>
           <h1 class="t-title">Title</h1>
@@ -1231,8 +1231,8 @@
         // one frame serves both case studies: it loads the one that was asked for
         if (frame.dataset.kind !== kind) {
           frame.dataset.kind = kind;
-          frame.src = kind === "lamp" ? "../Play%20Cabo/camera-gate.html?v=3"
-            : (kind === "spatial" ? "project-spatial-design.html?embed=1&v=25" : kind === "carelink" ? "project-carelink.html?embed=1&v=11" : "project-eez.html?embed=1&v=172") + "&theme=" + encodeURIComponent(theme);
+          frame.src = kind === "lamp" ? "Play%20Cabo/camera-gate.html?v=3"
+            : (kind === "spatial" ? "HTML/project-spatial-design.html?embed=1&v=25" : kind === "carelink" ? "HTML/project-carelink.html?embed=1&v=11" : "HTML/project-eez.html?embed=1&v=172") + "&theme=" + encodeURIComponent(theme);
         }
         // each time the case study opens it starts at its top, level with the info bar
         try { frame.contentWindow.scrollTo(0, 0); } catch (err) { /* not loaded yet */ }
@@ -1252,7 +1252,7 @@
       if (carelinkHit) carelinkHit.addEventListener("click", function (e) { openCase(e, "carelink"); });
       var lampHit = document.querySelector(".play-lamp .project-hit");
       if (lampHit) lampHit.addEventListener("click", function (e) { openCase(e, "lamp"); });
-      // The case study is a branch of the home page: index.html?case=eez opens it in the right panel
+      // The case study is a branch of the home page: /?case=eez opens it in the right panel
       // (on load, so the left-panel setter below exists and the direct link collapses the panel the same way a click does)
       window.addEventListener("load", function () {
         var caseParam = new URLSearchParams(location.search).get("case");
@@ -1274,8 +1274,8 @@
       }
       navWork.addEventListener("click", function (e) { showView("work", e); });
       navPlay.addEventListener("click", function (e) { showView("play", e); });
-      // Play.html (index.html?section=play) opens the home page with the Play section showing
-      if (new URLSearchParams(location.search).get("section") === "play") showView("play");
+      // /Play.html opens the home page with the Play section showing
+      if (/^\/Play(\.html)?$/i.test(location.pathname)) showView("play");
       window.addEventListener("message", function (e) { if (e.data && e.data.type === "close-case") closeCase(); });
       window.addEventListener("keydown", function (e) { if (e.key === "Escape" && page.classList.contains("case-open")) closeCase(); });
     })();
@@ -2188,8 +2188,8 @@ window.addEventListener("pointermove", function (e) {
         layout();
         if (state === STATE_PLAY) fitPlayground();
       });
-      // Interact.html (index.html?play=1) opens the home page with the game already on: a ball is launched from the middle of the left panel
-      if (new URLSearchParams(location.search).get("play") === "1") {
+      // /Interact.html opens the home page with the game already on: a ball is launched from the middle of the left panel
+      if (/^\/Interact(\.html)?$/i.test(location.pathname)) {
         var pr = panel.getBoundingClientRect();
         startPlay(pr.left + pr.width / 2, pr.top + pr.height / 2, 520, -180);
       }
