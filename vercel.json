@@ -17,15 +17,15 @@
     },
     {
       "source": "/EEZ.html",
-      "destination": "/HTML/project-eez.html"
+      "destination": "/index.html"
     },
     {
       "source": "/CareLink.html",
-      "destination": "/HTML/project-carelink.html"
+      "destination": "/index.html"
     },
     {
       "source": "/SpatialDesign.html",
-      "destination": "/HTML/project-spatial-design.html"
+      "destination": "/index.html"
     },
     {
       "source": "/Play/Cabo.html",
@@ -33,7 +33,7 @@
     },
     {
       "source": "/Play/Touchlamp.html",
-      "destination": "/Play%20Cabo/camera-gate.html"
+      "destination": "/index.html"
     }
   ]
 }

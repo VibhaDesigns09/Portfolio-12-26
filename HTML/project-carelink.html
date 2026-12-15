@@ -10,7 +10,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@200;300;400;450;600&amp;display=swap" rel="stylesheet"/>
 <script>
   // The case study is a branch of the home page: opened on its own, it goes to the home page with the case open
-  if (!new URLSearchParams(location.search).get('embed')) location.replace('/?case=carelink');
+  if (!new URLSearchParams(location.search).get('embed')) location.replace('/CareLink.html');
   else {
     document.documentElement.className += ' embedded';
     // scale to fit: the page is drawn at the side panel's width (813px); --fit zooms it to the window width
@@ -327,7 +327,7 @@
     </button>
     <nav class="nav-links">
       <a href="/" class="is-active" aria-current="page">Work</a>
-      <a href="/">Play</a>
+      <a href="/Play.html">Play</a>
       <a href="/">About</a>
     </nav>
   </header></div>
